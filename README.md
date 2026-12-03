@@ -8,9 +8,9 @@ The A010 plugs straight into an Android phone (USB-C OTG) or a computer, and the
 
 The app is just static files, so GitHub Pages can host it as it is. This is also needed for the USB connection, because browsers only allow WebUSB and Web Serial on pages served over https:// (or localhost).
 
-1. Create a new repository and upload everything in this folder to the root of the `main` branch (keep the `vendor` folder and the `.nojekyll` file).
-2. Go to Settings >> Pages, set 'Source' to 'Deploy from a branch', then choose `main` and `/ (root)` and press Save.
-3. After a minute or so, the app will be live at `https://<your-username>.github.io/<repository-name>/`.
+1. Create a new repository and upload everything in this folder to the root of the `main` branch (keep the `vendor` and `.github` folders and the `.nojekyll` file).
+2. Go to Settings >> Pages and set 'Source' to 'GitHub Actions'.
+3. The workflow in `.github/workflows/pages.yml` then publishes the site on every push to `main` (it can also be run by hand from the 'Actions' tab). After a minute or so, the app will be live at `https://<your-username>.github.io/<repository-name>/`.
 
 All paths in the app are relative, so it works from a project sub-folder like the one above as well as from a custom domain. three.js is stored in `vendor/three` rather than loaded from a CDN, so the app has no outside dependencies. The `.nojekyll` file simply tells GitHub Pages to serve the files as they are.
 
