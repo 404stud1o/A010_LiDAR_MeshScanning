@@ -69,7 +69,7 @@
   body { display: grid; grid-template-rows: auto 1fr; }
   header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
   header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: 0.2px; }
-  header .logo { width: 28px; height: 28px; flex: none; margin-right: -2px; }
+  header .logo { width: 28px; height: 28px; flex: none; margin-right: -2px; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
   header .sub { color: var(--muted); font-size: 12px; }
   .pill { margin-left: auto; padding: 3px 10px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: 12px; white-space: nowrap; }
   .pill.good { background: var(--good-bg); color: var(--good); }
@@ -155,7 +155,7 @@
 </head>
 <body>
 <header>
-  <img class="logo" src="logo_v2_1x1_circled.png" alt="404 Studio" width="28" height="28">
+  <img class="logo" src="logo_v2_1x1_circled.png" alt="404 Studio" width="28" height="28" draggable="false">
   <h1>A010 LiDAR Mesh Scanner</h1>
   <span class="sub">Sipeed MaixSense A010 Depth Camera → 3D Mesh</span>
   <span id="connStatus" class="pill">Not Connected</span>
@@ -3863,57 +3863,7 @@ function bind() {
   $('btnRec').addEventListener('click', toggleRecording);
   $('btnClearLog').addEventListener('click', () => { $('log').replaceChildren(); log('Log cleared'); });
   $('btnIntrReset').addEventListener('click', () => {
-    // ---------------------------------------------------------------- resizable side panel (desktop)
-
-function setupResizer() {
-  const bar = $('resizer');
-  const root = document.documentElement;
-  const DEFAULT_W = 360, MIN_W = 280;
-  const maxW = () => Math.max(MIN_W, Math.round(window.innerWidth * 0.6));
-  const apply = (w, save) => {
-    const v = Math.round(Math.max(MIN_W, Math.min(maxW(), w)));
-    root.style.setProperty('--panel-w', v + 'px');
-    bar.setAttribute('aria-valuenow', String(v));
-    if (save) { try { localStorage.setItem('a010.panelWidth', String(v)); } catch (e) { /* storage unavailable */ } }
-    return v;
-  };
-  let saved = NaN;
-  try { saved = parseFloat(localStorage.getItem('a010.panelWidth')); } catch (e) { /* storage unavailable */ }
-  apply(Number.isFinite(saved) ? saved : DEFAULT_W, false);
-  bar.setAttribute('aria-valuemin', String(MIN_W));
-  let startX = 0, startW = 0;
-  bar.addEventListener('pointerdown', (e) => {
-    startX = e.clientX;
-    startW = $('formats').closest('aside').getBoundingClientRect().width;
-    bar.setPointerCapture(e.pointerId);
-    bar.classList.add('dragging');
-    document.body.classList.add('resizing');
-  });
-  bar.addEventListener('pointermove', (e) => {
-    if (!bar.hasPointerCapture(e.pointerId)) return;
-    apply(startW + e.clientX - startX, false);
-  });
-  const end = (e) => {
-    if (!bar.hasPointerCapture(e.pointerId)) return;
-    bar.releasePointerCapture(e.pointerId);
-    bar.classList.remove('dragging');
-    document.body.classList.remove('resizing');
-    apply(parseFloat(getComputedStyle(root).getPropertyValue('--panel-w')), true);
-  };
-  bar.addEventListener('pointerup', end);
-  bar.addEventListener('pointercancel', end);
-  bar.addEventListener('dblclick', () => apply(DEFAULT_W, true));
-  bar.addEventListener('keydown', (e) => {
-    const cur = parseFloat(getComputedStyle(root).getPropertyValue('--panel-w')) || DEFAULT_W;
-    if (e.key === 'ArrowLeft') { apply(cur - 20, true); e.preventDefault(); }
-    if (e.key === 'ArrowRight') { apply(cur + 20, true); e.preventDefault(); }
-  });
-  // keep the panel within limits if the window gets smaller
-  window.addEventListener('resize', () => apply(parseFloat(getComputedStyle(root).getPropertyValue('--panel-w')) || DEFAULT_W, false));
-}
-
-setupResizer();
-$('fx').value = DEFAULT_INTR.fx.toFixed(2); $('fy').value = DEFAULT_INTR.fy.toFixed(2);
+    $('fx').value = DEFAULT_INTR.fx.toFixed(2); $('fy').value = DEFAULT_INTR.fy.toFixed(2);
     $('cx').value = DEFAULT_INTR.cx; $('cy').value = DEFAULT_INTR.cy;
     $('depthScale').value = 1; $('depthOffset').value = 0; $('radial').checked = false;
   });
@@ -3992,6 +3942,11 @@ function setupResizer() {
   window.addEventListener('resize', () => apply(parseFloat(getComputedStyle(root).getPropertyValue('--panel-w')) || DEFAULT_W, false));
 }
 
+// The header logo can't be dragged out, right-clicked or long-pressed (no 'open image in new tab')
+(() => {
+  const logo = document.querySelector('header .logo');
+  for (const ev of ['contextmenu', 'dragstart', 'selectstart']) logo.addEventListener(ev, (e) => e.preventDefault());
+})();
 setupResizer();
 $('fx').value = DEFAULT_INTR.fx.toFixed(2);
 $('fy').value = DEFAULT_INTR.fy.toFixed(2);
