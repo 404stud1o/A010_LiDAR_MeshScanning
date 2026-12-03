@@ -1,0 +1,3891 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1B1F26" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<title>A010 Scanner</title>
+<style>
+  :root {
+    --bg: #14171C;
+    --panel: #1B1F26;
+    --panel2: #222731;
+    --line: #2E3440;
+    --text: #E6E9EE;
+    --muted: #9AA3B2;
+    --accent: #4FD1C5;
+    --accent-ink: #0B2B28;
+    --warn: #F6C35B;
+    --bad: #FF6B6B;
+    --good: #5BD68A;
+    --good-bg: #18392C;
+    --bad-bg: #3D1E22;
+    --warn-bg: #3A3020;
+    --hover: #4A5363;
+    --log-bg: #111418;
+    --log-text: #B9C1CE;
+    --overlay: rgba(27, 31, 38, 0.9);
+    --hud-bg: rgba(20, 23, 28, 0.82);
+    --scene-bg: #14171C;
+    --grid-major: #3C4450;
+    --grid-minor: #262C34;
+    --preview-empty: #14161C;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #F3F5F8;
+      --panel: #FFFFFF;
+      --panel2: #EEF1F5;
+      --line: #D5DBE3;
+      --text: #1B2430;
+      --muted: #5A6575;
+      --accent: #2BB3A6;
+      --accent-ink: #052E2A;
+      --warn: #8A5A00;
+      --bad: #C62828;
+      --good: #1E7F45;
+      --good-bg: #DDF3E6;
+      --bad-bg: #FBE3E3;
+      --warn-bg: #FFF3D6;
+      --hover: #A9B3C0;
+      --log-bg: #F6F8FA;
+      --log-text: #3A4452;
+      --overlay: rgba(255, 255, 255, 0.9);
+      --hud-bg: rgba(255, 255, 255, 0.88);
+      --scene-bg: #E8ECF1;
+      --grid-major: #AEB8C4;
+      --grid-minor: #CDD4DD;
+      --preview-empty: #DDE2E8;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: 0.2px; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  .pill { margin-left: auto; padding: 3px 10px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .pill.good { background: var(--good-bg); color: var(--good); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+  main { display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
+  aside { overflow-y: auto; border-right: 1px solid var(--line); background: var(--panel); padding: 8px 0 24px; }
+  .viewwrap { position: relative; min-height: 0; }
+  canvas#view { display: block; width: 100%; height: 100%; touch-action: none; }
+  details { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; padding: 12px 16px; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; color: var(--muted); transition: transform 0.15s; }
+  details[open] summary::before { transform: rotate(90deg); }
+  .sec { padding: 0 16px 14px; display: grid; gap: 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  label.f { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+  label.chk { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text); }
+  input[type=number], input[type=text], select { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 9px; font: inherit; min-height: 38px; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font: inherit; cursor: pointer; min-height: 40px; }
+  button:hover:not(:disabled) { border-color: var(--hover); }
+  button:disabled { opacity: 0.42; cursor: default; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 650; }
+  button.go { background: #2B6CB0; border-color: #2B6CB0; color: #FFFFFF; font-weight: 600; }
+  .hint { color: var(--muted); font-size: 12px; margin: 0; }
+  .warnbox { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  .fmtgroup { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .fmtrow { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fmtbtn { padding: 6px 10px; min-height: 34px; font-size: 13px; }
+  #zipFormats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+  #zipFormats label.chk { font-size: 12px; }
+  #resultStats { background: var(--panel2); border-radius: 8px; padding: 10px; font-size: 13px; }
+  #log { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; max-height: 220px; overflow-y: auto; background: var(--log-bg); border-radius: 8px; padding: 8px; }
+  .logline { white-space: pre-wrap; color: var(--log-text); }
+  .logline.warn { color: var(--warn); }
+  .logline.err { color: var(--bad); }
+  .overlay { position: absolute; left: 12px; top: 12px; display: grid; gap: 6px; pointer-events: none; }
+  #depthCanvas { width: 150px; height: 150px; image-rendering: pixelated; border-radius: 8px; border: 1px solid var(--line); background: var(--preview-empty); }
+  .hud { position: absolute; left: 12px; bottom: 12px; right: 12px; background: var(--hud-bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; pointer-events: none; width: fit-content; max-width: calc(100% - 24px); }
+  .hud.bad { color: var(--bad); border-color: var(--bad); }
+  .viewbtns { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
+  .viewbtns button, .viewbtns label { background: var(--overlay); }
+  .viewbtns label { border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; min-height: 40px; }
+  .legend { font-size: 11px; color: var(--muted); }
+  @media (max-width: 820px) {
+    body { grid-template-rows: auto auto 1fr; }
+    main { grid-template-columns: 1fr; grid-template-rows: 52vh auto; }
+    aside { border-right: 0; border-top: 1px solid var(--line); order: 2; overflow: visible; }
+    .viewwrap { order: 1; height: 52vh; }
+    #depthCanvas { width: 96px; height: 96px; }
+    header .sub { display: none; }
+  }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo_v2_1x1_circled.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<header>
+  <h1>A010 Scanner</h1>
+  <span class="sub">MaixSense A010 depth camera → 3D mesh</span>
+  <span id="connStatus" class="pill">Not connected</span>
+</header>
+<main>
+  <aside>
+    <details open>
+      <summary>1. Connect</summary>
+      <div class="sec">
+        <p id="envHint" class="warnbox" hidden></p>
+        <div class="row">
+          <button id="btnUsb">Connect over USB</button>
+          <button id="btnSerial">Connect over serial</button>
+        </div>
+        <p class="hint">Android phone (USB-C OTG): use <b>USB</b>. Windows, macOS or Linux in Chrome or Edge: use <b>serial</b>.</p>
+        <div class="row">
+          <button id="btnSim">Start simulator</button>
+          <input type="file" id="replayFile" accept=".bin,application/octet-stream" hidden>
+          <button id="btnReplay" type="button">Replay a recording</button>
+          <button id="btnDisconnect">Disconnect</button>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Sensor settings</summary>
+      <div class="sec">
+        <div class="grid2">
+          <label class="f">Depth step (AT+UNIT)
+            <select id="unit">
+              <option value="0">Auto (non-linear, to 2.5 m)</option>
+              <option value="1">1 mm (to 0.25 m)</option>
+              <option value="2" selected>2 mm (to 0.5 m)</option>
+              <option value="3">3 mm (to 0.76 m)</option>
+              <option value="4">4 mm (to 1.0 m)</option>
+              <option value="5">5 mm (to 1.27 m)</option>
+              <option value="6">6 mm (to 1.5 m)</option>
+              <option value="8">8 mm (to 2.0 m)</option>
+              <option value="9">9 mm (to 2.3 m)</option>
+            </select>
+          </label>
+          <label class="f">Resolution (AT+BINN)
+            <select id="binn">
+              <option value="1" selected>100 × 100</option>
+              <option value="2">50 × 50</option>
+              <option value="4">25 × 25</option>
+            </select>
+          </label>
+          <label class="f">Frame rate (1 to 19)
+            <input id="fps" type="number" min="1" max="19" value="15">
+          </label>
+          <label class="f">USB interface
+            <select id="iface">
+              <option value="auto" selected>Automatic</option>
+              <option value="0">0 (port A)</option>
+              <option value="1">1 (port B)</option>
+            </select>
+          </label>
+        </div>
+        <label class="chk"><input type="checkbox" id="lcd"> Keep the sensor's own screen on (slower)</label>
+        <label class="chk"><input type="checkbox" id="keepalive" checked> Keep-alive pings (stops the USB stream stalling)</label>
+        <label class="chk"><input type="checkbox" id="showAllPorts"> Serial: list every port, not just the A010</label>
+        <div class="row"><button id="btnApply">Send settings to sensor</button></div>
+        <p class="hint">A smaller depth step gives finer depth but a shorter maximum range. 2 mm suits objects within 0.5 m.</p>
+        <div class="row" style="flex-wrap: nowrap">
+          <input id="rawCmd" type="text" placeholder="AT command, e.g. AT+FPS?">
+          <button id="btnSendRaw">Send</button>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Calibration</summary>
+      <div class="sec">
+        <p class="hint">Lens values for the full 100 × 100 image. The defaults come from the 70° × 60° field of view; they are scaled automatically for 50 × 50 and 25 × 25.</p>
+        <div class="grid2">
+          <label class="f">fx (pixels)<input id="fx" type="number" step="0.01"></label>
+          <label class="f">fy (pixels)<input id="fy" type="number" step="0.01"></label>
+          <label class="f">cx (pixels)<input id="cx" type="number" step="0.1" value="49.5"></label>
+          <label class="f">cy (pixels)<input id="cy" type="number" step="0.1" value="49.5"></label>
+          <label class="f">Depth scale<input id="depthScale" type="number" step="0.001" value="1"></label>
+          <label class="f">Depth offset (mm)<input id="depthOffset" type="number" step="0.5" value="0"></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="radial"> Sensor reports distance along each ray (not plane depth)</label>
+        <p class="hint">To calibrate depth: point the sensor squarely at a wall at a measured distance, then adjust the scale until the centre point matches.</p>
+        <div class="row"><button id="btnIntrReset">Reset to defaults</button></div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>2. Scan</summary>
+      <div class="sec">
+        <label class="f">Method
+          <select id="mode">
+            <option value="fuse" selected>Move slowly around the object (tracked)</option>
+            <option value="still">Hold the sensor still (averages frames)</option>
+          </select>
+        </label>
+        <div class="grid2">
+          <label class="f">Ignore nearer than (mm)<input id="near" type="number" value="150" step="10"></label>
+          <label class="f">Ignore further than (mm)<input id="far" type="number" value="700" step="10"></label>
+          <label class="f">Scan box size
+            <select id="volSize">
+              <option value="300">30 cm</option>
+              <option value="500" selected>50 cm</option>
+              <option value="800">80 cm</option>
+              <option value="1200">1.2 m</option>
+              <option value="2000">2 m</option>
+            </select>
+          </label>
+          <label class="f">Detail
+            <select id="volRes">
+              <option value="96">Fast (96³)</option>
+              <option value="128" selected>Normal (128³)</option>
+              <option value="160">Fine (160³, slower)</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button id="btnStart" class="go">Start scan</button>
+          <button id="btnPause">Pause</button>
+          <button id="btnFinish">Finish</button>
+          <button id="btnReset">Clear</button>
+        </div>
+        <p class="hint">The scan box is centred on whatever is in view when you press Start. Set the far limit just past the object so the background is ignored. Move slowly (about a hand's width per second) and keep the object in view. If tracking is lost, go back to where it was last fine.</p>
+      </div>
+    </details>
+
+    <details open>
+      <summary>3. Result</summary>
+      <div class="sec">
+        <div id="resultStats">No scan yet.</div>
+        <div class="grid2">
+          <label class="f">Smoothing passes<input id="smooth" type="number" min="0" max="15" value="3"></label>
+          <label class="f">Fill holes
+            <select id="fillHoles">
+              <option value="none">None</option>
+              <option value="small" selected>Small holes</option>
+              <option value="all">All (watertight)</option>
+            </select>
+          </label>
+        </div>
+        <label class="chk"><input type="checkbox" id="removeSmall" checked> Remove small floating pieces</label>
+        <div class="row"><button id="btnRebuild">Rebuild mesh with these settings</button></div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>4. Export</summary>
+      <div class="sec">
+        <div class="grid2">
+          <label class="f">File name<input id="fileName" type="text" value="scan"></label>
+          <label class="f">STEP / IFC triangle limit<input id="heavyTarget" type="number" value="10000" step="1000" min="500"></label>
+          <label class="f">Simplify every export to (0 = full detail)<input id="allTarget" type="number" value="0" step="5000" min="0"></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="place" checked> Centre the model and sit its base on Z = 0</label>
+        <label class="chk"><input type="checkbox" id="useShare"> Use the share sheet instead of downloading (Android)</label>
+        <div id="formats"></div>
+        <p class="legend">Meshes are saved in millimetres with Z up. Point clouds are saved in metres.</p>
+        <details>
+          <summary style="padding: 8px 0">Several formats in one ZIP</summary>
+          <div id="zipFormats"></div>
+          <div class="row" style="margin-top: 8px"><button id="btnZip">Download ZIP</button></div>
+        </details>
+      </div>
+    </details>
+
+    <details>
+      <summary>Recording and log</summary>
+      <div class="sec">
+        <div class="row"><button id="btnRec">Record raw sensor data</button></div>
+        <p class="hint">Recordings can be replayed later from the Connect section, which is handy for testing settings without the sensor.</p>
+        <div id="log"></div>
+      </div>
+    </details>
+  </aside>
+  <div class="viewwrap">
+    <canvas id="view"></canvas>
+    <div class="overlay"><canvas id="depthCanvas" width="100" height="100"></canvas></div>
+    <div class="viewbtns">
+      <label class="chk"><input type="checkbox" id="showPoints" checked> Points</label>
+      <button id="btnViewReset">Fit view</button>
+    </div>
+    <div id="hud" class="hud">not connected</div>
+  </div>
+</main>
+<script type="text/plain" id="worker-src">
+// A010 Scanner fusion worker.
+// Runs in a Web Worker. Tracks the sensor with point-to-plane ICP against a raycast of a TSDF volume,
+// integrates depth frames into the volume and extracts meshes with surface nets.
+// World frame = camera frame of the first fused frame (x right, y down, z forward), units mm.
+'use strict';
+
+const F = {
+  cfg: null,
+  W: 0,
+  H: 0,
+  N: 128,
+  vs: 4,
+  mu: 24,
+  origin: [0, 0, 0],
+  tsdf: null,
+  wts: null,
+  R: new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
+  t: new Float64Array([0, 0, 0]),
+  model: null,
+  prevR: null,
+  prevT: null,
+  frameCount: 0,
+  lostCount: 0,
+  rayDirs: null
+};
+
+// ---------- small linear algebra helpers ----------
+
+function matMul3(A, B) {
+  const C = new Float64Array(9);
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      C[r * 3 + c] = A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c];
+    }
+  }
+  return C;
+}
+
+function matVec3(A, x, y, z, out) {
+  out[0] = A[0] * x + A[1] * y + A[2] * z;
+  out[1] = A[3] * x + A[4] * y + A[5] * z;
+  out[2] = A[6] * x + A[7] * y + A[8] * z;
+  return out;
+}
+
+function rodrigues(wx, wy, wz) {
+  const th = Math.sqrt(wx * wx + wy * wy + wz * wz);
+  if (th < 1e-12) return new Float64Array([1, -wz, wy, wz, 1, -wx, -wy, wx, 1]);
+  const kx = wx / th, ky = wy / th, kz = wz / th;
+  const c = Math.cos(th), s = Math.sin(th), v = 1 - c;
+  return new Float64Array([
+    c + kx * kx * v, kx * ky * v - kz * s, kx * kz * v + ky * s,
+    ky * kx * v + kz * s, c + ky * ky * v, ky * kz * v - kx * s,
+    kz * kx * v - ky * s, kz * ky * v + kx * s, c + kz * kz * v
+  ]);
+}
+
+function orthonormalise(R) {
+  // Gram-Schmidt on rows to stop numerical drift.
+  let ax = R[0], ay = R[1], az = R[2];
+  let n = Math.hypot(ax, ay, az);
+  ax /= n; ay /= n; az /= n;
+  let bx = R[3], by = R[4], bz = R[5];
+  const d = ax * bx + ay * by + az * bz;
+  bx -= d * ax; by -= d * ay; bz -= d * az;
+  n = Math.hypot(bx, by, bz);
+  bx /= n; by /= n; bz /= n;
+  const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
+  R[0] = ax; R[1] = ay; R[2] = az;
+  R[3] = bx; R[4] = by; R[5] = bz;
+  R[6] = cx; R[7] = cy; R[8] = cz;
+}
+
+function solve6(A, b) {
+  // Gaussian elimination with partial pivoting on a 6x6 system (A row-major, modified in place).
+  const n = 6;
+  const M = new Float64Array(42);
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) M[r * 7 + c] = A[r * 6 + c];
+    M[r * 7 + 6] = b[r];
+  }
+  for (let col = 0; col < n; col++) {
+    let piv = col, best = Math.abs(M[col * 7 + col]);
+    for (let r = col + 1; r < n; r++) {
+      const v = Math.abs(M[r * 7 + col]);
+      if (v > best) { best = v; piv = r; }
+    }
+    if (best < 1e-12) return null;
+    if (piv !== col) {
+      for (let c = 0; c < 7; c++) {
+        const tmp = M[col * 7 + c];
+        M[col * 7 + c] = M[piv * 7 + c];
+        M[piv * 7 + c] = tmp;
+      }
+    }
+    for (let r = col + 1; r < n; r++) {
+      const f = M[r * 7 + col] / M[col * 7 + col];
+      if (f === 0) continue;
+      for (let c = col; c < 7; c++) M[r * 7 + c] -= f * M[col * 7 + c];
+    }
+  }
+  const x = new Float64Array(n);
+  for (let r = n - 1; r >= 0; r--) {
+    let s = M[r * 7 + 6];
+    for (let c = r + 1; c < n; c++) s -= M[r * 7 + c] * x[c];
+    x[r] = s / M[r * 7 + r];
+  }
+  return x;
+}
+
+// ---------- configuration ----------
+
+function configure(cfg) {
+  F.cfg = cfg;
+  F.W = cfg.W;
+  F.H = cfg.H;
+  F.N = cfg.N;
+  F.vs = cfg.volumeSize / cfg.N;
+  F.mu = Math.max(cfg.truncVoxels * F.vs, 6);
+  const dirs = new Float32Array(F.W * F.H * 3);
+  for (let v = 0; v < F.H; v++) {
+    for (let u = 0; u < F.W; u++) {
+      const i = (v * F.W + u) * 3;
+      dirs[i] = (u - cfg.cx) / cfg.fx;
+      dirs[i + 1] = (v - cfg.cy) / cfg.fy;
+      dirs[i + 2] = 1;
+    }
+  }
+  F.rayDirs = dirs;
+  reset();
+}
+
+function reset() {
+  const n3 = F.N * F.N * F.N;
+  F.tsdf = new Float32Array(n3).fill(1);
+  F.wts = new Float32Array(n3);
+  F.R = new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  F.t = new Float64Array([0, 0, 0]);
+  F.model = null;
+  F.prevR = null;
+  F.prevT = null;
+  F.frameCount = 0;
+  F.lostCount = 0;
+}
+
+// ---------- depth preprocessing ----------
+
+function preprocess(depthIn) {
+  const W = F.W, H = F.H, cfg = F.cfg;
+  const n = W * H;
+  const d = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const z = depthIn[i];
+    d[i] = (z >= cfg.near && z <= cfg.far) ? z : 0;
+  }
+  // 3x3 median (needs at least 5 valid neighbours) to knock down speckle noise and isolated pixels.
+  const med = new Float32Array(n);
+  const win = new Float32Array(9);
+  for (let v = 0; v < H; v++) {
+    for (let u = 0; u < W; u++) {
+      const i = v * W + u;
+      if (d[i] === 0) continue;
+      let k = 0;
+      for (let dv = -1; dv <= 1; dv++) {
+        const vv = v + dv;
+        if (vv < 0 || vv >= H) continue;
+        for (let du = -1; du <= 1; du++) {
+          const uu = u + du;
+          if (uu < 0 || uu >= W) continue;
+          const z = d[vv * W + uu];
+          if (z > 0) win[k++] = z;
+        }
+      }
+      if (k < 5) continue;
+      const w = win.subarray(0, k).sort();
+      med[i] = w[k >> 1];
+    }
+  }
+  // Remove flying pixels at depth discontinuities.
+  const clean = new Float32Array(med);
+  if (cfg.edgeFilter) {
+    for (let v = 0; v < H; v++) {
+      for (let u = 0; u < W; u++) {
+        const i = v * W + u;
+        const z = med[i];
+        if (z === 0) continue;
+        const lim = Math.max(25, 0.06 * z);
+        if ((u > 0 && med[i - 1] > 0 && Math.abs(med[i - 1] - z) > lim) ||
+            (u < W - 1 && med[i + 1] > 0 && Math.abs(med[i + 1] - z) > lim) ||
+            (v > 0 && med[i - W] > 0 && Math.abs(med[i - W] - z) > lim) ||
+            (v < H - 1 && med[i + W] > 0 && Math.abs(med[i + W] - z) > lim)) clean[i] = 0;
+      }
+    }
+  }
+  // Bilateral filter (radius 2).
+  if (!cfg.bilateral) return clean;
+  const out = new Float32Array(n);
+  const ss = 2 * 1.5 * 1.5;
+  for (let v = 0; v < H; v++) {
+    for (let u = 0; u < W; u++) {
+      const i = v * W + u;
+      const z = clean[i];
+      if (z === 0) continue;
+      const sr = Math.max(6, 0.03 * z);
+      const sr2 = 2 * sr * sr;
+      let sum = 0, wsum = 0;
+      for (let dv = -2; dv <= 2; dv++) {
+        const vv = v + dv;
+        if (vv < 0 || vv >= H) continue;
+        for (let du = -2; du <= 2; du++) {
+          const uu = u + du;
+          if (uu < 0 || uu >= W) continue;
+          const zz = clean[vv * W + uu];
+          if (zz === 0) continue;
+          const dz = zz - z;
+          const w = Math.exp(-(du * du + dv * dv) / ss - (dz * dz) / sr2);
+          sum += w * zz;
+          wsum += w;
+        }
+      }
+      out[i] = sum / wsum;
+    }
+  }
+  return out;
+}
+
+function vertexNormalMaps(depth) {
+  const W = F.W, H = F.H, dirs = F.rayDirs;
+  const n = W * H;
+  const V = new Float32Array(n * 3);
+  const Nm = new Float32Array(n * 3);
+  const valid = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const z = depth[i];
+    if (z <= 0) continue;
+    V[i * 3] = dirs[i * 3] * z;
+    V[i * 3 + 1] = dirs[i * 3 + 1] * z;
+    V[i * 3 + 2] = z;
+    valid[i] = 1;
+  }
+  const nvalid = new Uint8Array(n);
+  for (let v = 1; v < H - 1; v++) {
+    for (let u = 1; u < W - 1; u++) {
+      const i = v * W + u;
+      if (!valid[i]) continue;
+      const l = valid[i - 1] ? i - 1 : i, r = valid[i + 1] ? i + 1 : i;
+      const t = valid[i - W] ? i - W : i, b = valid[i + W] ? i + W : i;
+      if (l === r || t === b) continue;
+      const dxx = V[r * 3] - V[l * 3], dxy = V[r * 3 + 1] - V[l * 3 + 1], dxz = V[r * 3 + 2] - V[l * 3 + 2];
+      const dyx = V[b * 3] - V[t * 3], dyy = V[b * 3 + 1] - V[t * 3 + 1], dyz = V[b * 3 + 2] - V[t * 3 + 2];
+      // n = dy x dx points towards the camera for a surface facing it.
+      let nx = dyy * dxz - dyz * dxy;
+      let ny = dyz * dxx - dyx * dxz;
+      let nz = dyx * dxy - dyy * dxx;
+      const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (len < 1e-9) continue;
+      nx /= len; ny /= len; nz /= len;
+      if (nx * V[i * 3] + ny * V[i * 3 + 1] + nz * V[i * 3 + 2] > 0) { nx = -nx; ny = -ny; nz = -nz; }
+      Nm[i * 3] = nx; Nm[i * 3 + 1] = ny; Nm[i * 3 + 2] = nz;
+      nvalid[i] = 1;
+    }
+  }
+  return { V, Nm, valid: nvalid, depthValid: valid };
+}
+
+// ---------- volume placement ----------
+
+function placeVolume(maps) {
+  const n = F.W * F.H;
+  const xs = [], ys = [], zs = [];
+  for (let i = 0; i < n; i++) {
+    if (!maps.depthValid[i]) continue;
+    xs.push(maps.V[i * 3]); ys.push(maps.V[i * 3 + 1]); zs.push(maps.V[i * 3 + 2]);
+  }
+  if (xs.length < 50) return false;
+  const med = (a) => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+  const half = F.N * F.vs / 2;
+  const cz = Math.max(med(zs), F.cfg.near + half * 0.6);
+  F.origin = [med(xs) - half, med(ys) - half, cz - half];
+  return true;
+}
+
+// ---------- TSDF integration ----------
+
+function integrate(depth) {
+  const N = F.N, vs = F.vs, mu = F.mu, W = F.W, H = F.H;
+  const cfg = F.cfg, R = F.R, t = F.t, tsdf = F.tsdf, wts = F.wts;
+  const fx = cfg.fx, fy = cfg.fy, cx = cfg.cx, cy = cfg.cy;
+  const maxW = cfg.maxWeight;
+  // camera = R^T (world - t)
+  const dxx = R[0] * vs, dxy = R[1] * vs, dxz = R[2] * vs; // R^T * (vs, 0, 0)
+  const ox = F.origin[0], oy = F.origin[1], oz = F.origin[2];
+  for (let k = 0; k < N; k++) {
+    const wz = oz + (k + 0.5) * vs;
+    for (let j = 0; j < N; j++) {
+      const wy = oy + (j + 0.5) * vs;
+      const wx0 = ox + 0.5 * vs;
+      const px = wx0 - t[0], py = wy - t[1], pz = wz - t[2];
+      let cxv = R[0] * px + R[3] * py + R[6] * pz;
+      let cyv = R[1] * px + R[4] * py + R[7] * pz;
+      let czv = R[2] * px + R[5] * py + R[8] * pz;
+      let idx = (k * N + j) * N;
+      for (let i = 0; i < N; i++, idx++, cxv += dxx, cyv += dxy, czv += dxz) {
+        if (czv <= 1) continue;
+        const u = Math.round(fx * cxv / czv + cx);
+        if (u < 0 || u >= W) continue;
+        const v = Math.round(fy * cyv / czv + cy);
+        if (v < 0 || v >= H) continue;
+        const dz = depth[v * W + u];
+        if (dz <= 0) continue;
+        const sdf = dz - czv;
+        if (sdf < -mu) continue;
+        const val = sdf >= mu ? 1 : sdf / mu;
+        const w0 = wts[idx];
+        tsdf[idx] = (tsdf[idx] * w0 + val) / (w0 + 1);
+        wts[idx] = w0 + 1 > maxW ? maxW : w0 + 1;
+      }
+    }
+  }
+}
+
+// ---------- TSDF sampling & raycasting ----------
+
+function sampleTSDF(x, y, z) {
+  // x, y, z in world mm. Returns NaN if any corner is unobserved.
+  const N = F.N, vs = F.vs;
+  const gx = (x - F.origin[0]) / vs - 0.5;
+  const gy = (y - F.origin[1]) / vs - 0.5;
+  const gz = (z - F.origin[2]) / vs - 0.5;
+  const ix = Math.floor(gx), iy = Math.floor(gy), iz = Math.floor(gz);
+  if (ix < 0 || iy < 0 || iz < 0 || ix >= N - 1 || iy >= N - 1 || iz >= N - 1) return NaN;
+  const fx = gx - ix, fy = gy - iy, fz = gz - iz;
+  const tsdf = F.tsdf, wts = F.wts;
+  const i000 = (iz * N + iy) * N + ix;
+  const i100 = i000 + 1, i010 = i000 + N, i110 = i010 + 1;
+  const i001 = i000 + N * N, i101 = i001 + 1, i011 = i001 + N, i111 = i011 + 1;
+  if (wts[i000] === 0 || wts[i100] === 0 || wts[i010] === 0 || wts[i110] === 0 ||
+      wts[i001] === 0 || wts[i101] === 0 || wts[i011] === 0 || wts[i111] === 0) return NaN;
+  const c00 = tsdf[i000] * (1 - fx) + tsdf[i100] * fx;
+  const c10 = tsdf[i010] * (1 - fx) + tsdf[i110] * fx;
+  const c01 = tsdf[i001] * (1 - fx) + tsdf[i101] * fx;
+  const c11 = tsdf[i011] * (1 - fx) + tsdf[i111] * fx;
+  const c0 = c00 * (1 - fy) + c10 * fy;
+  const c1 = c01 * (1 - fy) + c11 * fy;
+  return c0 * (1 - fz) + c1 * fz;
+}
+
+function raycast() {
+  const W = F.W, H = F.H, n = W * H, cfg = F.cfg;
+  const R = F.R, t = F.t, dirs = F.rayDirs, mu = F.mu, vs = F.vs;
+  const V = new Float32Array(n * 3);
+  const Nm = new Float32Array(n * 3);
+  const valid = new Uint8Array(n);
+  const bmin = F.origin, size = F.N * vs;
+  const d = new Float64Array(3);
+  for (let i = 0; i < n; i++) {
+    matVec3(R, dirs[i * 3], dirs[i * 3 + 1], dirs[i * 3 + 2], d);
+    const dl = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    const dx = d[0] / dl, dy = d[1] / dl, dz = d[2] / dl;
+    // Slab intersection with the volume box.
+    let t0 = cfg.near, t1 = (cfg.far + mu) * dl;
+    const o = [t[0], t[1], t[2]], dd = [dx, dy, dz];
+    for (let a = 0; a < 3; a++) {
+      if (Math.abs(dd[a]) < 1e-12) {
+        if (o[a] < bmin[a] || o[a] > bmin[a] + size) { t0 = 1; t1 = 0; }
+        continue;
+      }
+      let ta = (bmin[a] - o[a]) / dd[a], tb = (bmin[a] + size - o[a]) / dd[a];
+      if (ta > tb) { const tmp = ta; ta = tb; tb = tmp; }
+      if (ta > t0) t0 = ta;
+      if (tb < t1) t1 = tb;
+    }
+    if (t0 >= t1) continue;
+    let tt = t0 + vs, prevVal = NaN, prevT = tt;
+    while (tt < t1) {
+      const px = o[0] + dx * tt, py = o[1] + dy * tt, pz = o[2] + dz * tt;
+      const val = sampleTSDF(px, py, pz);
+      if (!Number.isNaN(val)) {
+        if (!Number.isNaN(prevVal) && prevVal > 0 && val <= 0) {
+          const ts = prevT + (tt - prevT) * prevVal / (prevVal - val);
+          const sx = o[0] + dx * ts, sy = o[1] + dy * ts, sz = o[2] + dz * ts;
+          const h = vs;
+          const gx = sampleTSDF(sx + h, sy, sz) - sampleTSDF(sx - h, sy, sz);
+          const gy = sampleTSDF(sx, sy + h, sz) - sampleTSDF(sx, sy - h, sz);
+          const gz = sampleTSDF(sx, sy, sz + h) - sampleTSDF(sx, sy, sz - h);
+          const gl = Math.sqrt(gx * gx + gy * gy + gz * gz);
+          if (gl > 0 && !Number.isNaN(gl)) {
+            V[i * 3] = sx; V[i * 3 + 1] = sy; V[i * 3 + 2] = sz;
+            Nm[i * 3] = gx / gl; Nm[i * 3 + 1] = gy / gl; Nm[i * 3 + 2] = gz / gl;
+            valid[i] = 1;
+          }
+          break;
+        }
+        if (prevVal < 0 && val > 0) break; // back face
+        prevVal = val;
+        prevT = tt;
+        tt += Math.max(vs * 0.5, val * mu * 0.8);
+      } else {
+        prevVal = NaN;
+        prevT = tt;
+        tt += vs;
+      }
+    }
+  }
+  return { V, Nm, valid, R: new Float64Array(R), t: new Float64Array(t) };
+}
+
+// ---------- ICP tracking ----------
+
+function predictPose() {
+  // Constant-velocity prediction from the last two accepted poses.
+  if (!F.prevR) return { R: new Float64Array(F.R), t: new Float64Array(F.t) };
+  const Pt = [F.prevR[0], F.prevR[3], F.prevR[6], F.prevR[1], F.prevR[4], F.prevR[7], F.prevR[2], F.prevR[5], F.prevR[8]];
+  const dR = matMul3(F.R, Pt);
+  const tmp = new Float64Array(3);
+  matVec3(dR, F.prevT[0], F.prevT[1], F.prevT[2], tmp);
+  const dt = [F.t[0] - tmp[0], F.t[1] - tmp[1], F.t[2] - tmp[2]];
+  const R = matMul3(dR, F.R);
+  orthonormalise(R);
+  matVec3(dR, F.t[0], F.t[1], F.t[2], tmp);
+  return { R, t: new Float64Array([tmp[0] + dt[0], tmp[1] + dt[1], tmp[2] + dt[2]]) };
+}
+
+function track(maps, init) {
+  const W = F.W, H = F.H, n = W * H, cfg = F.cfg;
+  const model = F.model;
+  const fx = cfg.fx, fy = cfg.fy, cx = cfg.cx, cy = cfg.cy;
+  const Rp = model.R, tp = model.t;
+  let R = new Float64Array(init.R), t = new Float64Array(init.t);
+  const cosT = Math.cos(35 * Math.PI / 180);
+  let validCount = 0;
+  for (let i = 0; i < n; i++) if (maps.valid[i]) validCount++;
+  let inliers = 0, rms = 0;
+  const iters = cfg.icpIterations;
+  for (let it = 0; it < iters; it++) {
+    const distT = it < iters / 3 ? 40 : (it < 2 * iters / 3 ? 25 : 15);
+    const A = new Float64Array(36), b = new Float64Array(6);
+    let cnt = 0, err = 0;
+    for (let i = 0; i < n; i++) {
+      if (!maps.valid[i]) continue;
+      const vx = maps.V[i * 3], vy = maps.V[i * 3 + 1], vz = maps.V[i * 3 + 2];
+      const px = R[0] * vx + R[1] * vy + R[2] * vz + t[0];
+      const py = R[3] * vx + R[4] * vy + R[5] * vz + t[1];
+      const pz = R[6] * vx + R[7] * vy + R[8] * vz + t[2];
+      // into the raycast camera frame
+      const qx0 = px - tp[0], qy0 = py - tp[1], qz0 = pz - tp[2];
+      const qcx = Rp[0] * qx0 + Rp[3] * qy0 + Rp[6] * qz0;
+      const qcy = Rp[1] * qx0 + Rp[4] * qy0 + Rp[7] * qz0;
+      const qcz = Rp[2] * qx0 + Rp[5] * qy0 + Rp[8] * qz0;
+      if (qcz <= 1) continue;
+      const u = Math.round(fx * qcx / qcz + cx), v = Math.round(fy * qcy / qcz + cy);
+      if (u < 0 || u >= W || v < 0 || v >= H) continue;
+      const j = v * W + u;
+      if (!model.valid[j]) continue;
+      const qx = model.V[j * 3], qy = model.V[j * 3 + 1], qz = model.V[j * 3 + 2];
+      const nx = model.Nm[j * 3], ny = model.Nm[j * 3 + 1], nz = model.Nm[j * 3 + 2];
+      const ex = px - qx, ey = py - qy, ez = pz - qz;
+      if (ex * ex + ey * ey + ez * ez > distT * distT) continue;
+      const cnx = maps.Nm[i * 3], cny = maps.Nm[i * 3 + 1], cnz = maps.Nm[i * 3 + 2];
+      const wnx = R[0] * cnx + R[1] * cny + R[2] * cnz;
+      const wny = R[3] * cnx + R[4] * cny + R[5] * cnz;
+      const wnz = R[6] * cnx + R[7] * cny + R[8] * cnz;
+      if (wnx * nx + wny * ny + wnz * nz < cosT) continue;
+      const r = nx * ex + ny * ey + nz * ez;
+      const ar = Math.abs(r);
+      const w = ar < 4 ? 1 : 4 / ar;
+      // J = [p x n, n]
+      const J0 = py * nz - pz * ny, J1 = pz * nx - px * nz, J2 = px * ny - py * nx;
+      const J = [J0, J1, J2, nx, ny, nz];
+      for (let a = 0; a < 6; a++) {
+        const wa = w * J[a];
+        b[a] += wa * r;
+        for (let c = a; c < 6; c++) A[a * 6 + c] += wa * J[c];
+      }
+      cnt++;
+      err += r * r;
+    }
+    for (let a = 0; a < 6; a++) for (let c = 0; c < a; c++) A[a * 6 + c] = A[c * 6 + a];
+    inliers = cnt;
+    rms = cnt ? Math.sqrt(err / cnt) : Infinity;
+    if (cnt < 100) break;
+    // Light Levenberg-style damping, scaled per diagonal entry (rotation and translation have very different scales).
+    for (let a = 0; a < 6; a++) A[a * 7] = A[a * 7] * (1 + 1e-4) + 1e-9;
+    const negb = new Float64Array(6);
+    for (let a = 0; a < 6; a++) negb[a] = -b[a];
+    const x = solve6(A, negb);
+    if (!x) break;
+    const dR = rodrigues(x[0], x[1], x[2]);
+    R = matMul3(dR, R);
+    orthonormalise(R);
+    const nt = new Float64Array(3);
+    matVec3(dR, t[0], t[1], t[2], nt);
+    t = new Float64Array([nt[0] + x[3], nt[1] + x[4], nt[2] + x[5]]);
+    const step = Math.sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]) * 500 + Math.sqrt(x[3] * x[3] + x[4] * x[4] + x[5] * x[5]);
+    if (step < 0.05) break;
+  }
+  // Sanity checks on the result.
+  const dtx = t[0] - F.t[0], dty = t[1] - F.t[1], dtz = t[2] - F.t[2];
+  const moved = Math.sqrt(dtx * dtx + dty * dty + dtz * dtz);
+  const Rrel = matMul3(R, [F.R[0], F.R[3], F.R[6], F.R[1], F.R[4], F.R[7], F.R[2], F.R[5], F.R[8]]);
+  const ang = Math.acos(Math.max(-1, Math.min(1, (Rrel[0] + Rrel[4] + Rrel[8] - 1) / 2))) * 180 / Math.PI;
+  const ok = inliers >= Math.max(150, 0.15 * validCount) && rms < 12 && moved < 120 && ang < 25;
+  return { ok, R, t, inliers, rms, validCount, moved, ang };
+}
+
+// ---------- frame processing ----------
+
+function processFrame(depthIn) {
+  const t0 = performance.now();
+  const depth = preprocess(depthIn);
+  const maps = vertexNormalMaps(depth);
+  let status = 'ok', info = {};
+  if (F.frameCount === 0) {
+    if (!placeVolume(maps)) {
+      return { status: 'waiting', info: { reason: 'Not enough valid depth in range' }, ms: performance.now() - t0 };
+    }
+  } else if (F.cfg.mode === 'fuse') {
+    let r = track(maps, predictPose());
+    if (!r.ok && F.prevR) r = track(maps, { R: F.R, t: F.t });
+    info = { inliers: r.inliers, rms: r.rms, validCount: r.validCount, moved: r.moved, ang: r.ang };
+    if (r.ok) {
+      F.prevR = F.R;
+      F.prevT = F.t;
+      F.R = r.R;
+      F.t = r.t;
+      F.lostCount = 0;
+      } else {
+      F.lostCount++;
+      F.prevR = null;
+      F.prevT = null;
+      status = 'lost';
+    }
+  }
+  if (status === 'ok') {
+    integrate(depth);
+    F.frameCount++;
+    if (F.cfg.mode === 'fuse') F.model = raycast();
+  }
+  return {
+    status,
+    info,
+    frameCount: F.frameCount,
+    R: Array.from(F.R),
+    t: Array.from(F.t),
+    ms: performance.now() - t0
+  };
+}
+
+// ---------- surface nets mesh extraction ----------
+
+function extractMesh(minWeight) {
+  const N = F.N, vs = F.vs, tsdf = F.tsdf, wts = F.wts, o = F.origin;
+  const cellVert = new Int32Array(N * N * N).fill(-1);
+  const pos = [];
+  const cornerOff = [];
+  for (let c = 0; c < 8; c++) cornerOff.push([c & 1, (c >> 1) & 1, (c >> 2) & 1]);
+  const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  const vals = new Float32Array(8);
+  let nv = 0;
+  for (let k = 0; k < N - 1; k++) {
+    for (let j = 0; j < N - 1; j++) {
+      for (let i = 0; i < N - 1; i++) {
+        const base = (k * N + j) * N + i;
+        let mask = 0, okW = true;
+        for (let c = 0; c < 8; c++) {
+          const idx = base + cornerOff[c][0] + cornerOff[c][1] * N + cornerOff[c][2] * N * N;
+          if (wts[idx] < minWeight) { okW = false; break; }
+          vals[c] = tsdf[idx];
+          if (vals[c] < 0) mask |= 1 << c;
+        }
+        if (!okW || mask === 0 || mask === 255) continue;
+        let sx = 0, sy = 0, sz = 0, cnt = 0;
+        for (let e = 0; e < 12; e++) {
+          const a = edges[e][0], b = edges[e][1];
+          const va = vals[a], vb = vals[b];
+          if ((va < 0) === (vb < 0)) continue;
+          const tt = va / (va - vb);
+          sx += cornerOff[a][0] + (cornerOff[b][0] - cornerOff[a][0]) * tt;
+          sy += cornerOff[a][1] + (cornerOff[b][1] - cornerOff[a][1]) * tt;
+          sz += cornerOff[a][2] + (cornerOff[b][2] - cornerOff[a][2]) * tt;
+          cnt++;
+        }
+        pos.push(
+          o[0] + (i + 0.5 + sx / cnt) * vs,
+          o[1] + (j + 0.5 + sy / cnt) * vs,
+          o[2] + (k + 0.5 + sz / cnt) * vs
+        );
+        cellVert[base] = nv++;
+      }
+    }
+  }
+  const tris = [];
+  const NN = N * N;
+  const pushQuad = (a, b, c, d, flip) => {
+    if (a < 0 || b < 0 || c < 0 || d < 0) return;
+    if (flip) { const tmp = b; b = d; d = tmp; }
+    // pick the shorter diagonal
+    const dac = dist2(pos, a, c), dbd = dist2(pos, b, d);
+    if (dac <= dbd) tris.push(a, b, c, a, c, d);
+    else tris.push(a, b, d, b, c, d);
+  };
+  for (let k = 1; k < N - 1; k++) {
+    for (let j = 1; j < N - 1; j++) {
+      for (let i = 1; i < N - 1; i++) {
+        const idx = (k * N + j) * N + i;
+        if (wts[idx] < minWeight) continue;
+        const inside = tsdf[idx] < 0;
+        // x edge: idx -> idx + 1, cells around it in (y, z)
+        if (i < N - 1 && wts[idx + 1] >= minWeight && inside !== (tsdf[idx + 1] < 0)) {
+          pushQuad(cellVert[idx - N - NN], cellVert[idx - NN], cellVert[idx], cellVert[idx - N], !inside);
+        }
+        // y edge: idx -> idx + N, cells around it in (z, x)
+        if (j < N - 1 && wts[idx + N] >= minWeight && inside !== (tsdf[idx + N] < 0)) {
+          pushQuad(cellVert[idx - NN - 1], cellVert[idx - 1], cellVert[idx], cellVert[idx - NN], !inside);
+        }
+        // z edge: idx -> idx + NN, cells around it in (x, y)
+        if (k < N - 1 && wts[idx + NN] >= minWeight && inside !== (tsdf[idx + NN] < 0)) {
+          pushQuad(cellVert[idx - 1 - N], cellVert[idx - N], cellVert[idx], cellVert[idx - 1], !inside);
+        }
+      }
+    }
+  }
+  return { positions: new Float32Array(pos), indices: new Uint32Array(tris) };
+}
+
+function dist2(p, a, b) {
+  const dx = p[a * 3] - p[b * 3], dy = p[a * 3 + 1] - p[b * 3 + 1], dz = p[a * 3 + 2] - p[b * 3 + 2];
+  return dx * dx + dy * dy + dz * dz;
+}
+
+// ---------- mesh post-processing ----------
+
+function compactMesh(positions, indices) {
+  // Drop degenerate triangles and unused vertices.
+  const nv = positions.length / 3;
+  const keepTri = [];
+  for (let f = 0; f < indices.length; f += 3) {
+    const a = indices[f], b = indices[f + 1], c = indices[f + 2];
+    if (a === b || b === c || a === c) continue;
+    const ux = positions[b * 3] - positions[a * 3], uy = positions[b * 3 + 1] - positions[a * 3 + 1], uz = positions[b * 3 + 2] - positions[a * 3 + 2];
+    const wx = positions[c * 3] - positions[a * 3], wy = positions[c * 3 + 1] - positions[a * 3 + 1], wz = positions[c * 3 + 2] - positions[a * 3 + 2];
+    const cxp = uy * wz - uz * wy, cyp = uz * wx - ux * wz, czp = ux * wy - uy * wx;
+    if (cxp * cxp + cyp * cyp + czp * czp < 1e-12) continue;
+    keepTri.push(a, b, c);
+  }
+  const remap = new Int32Array(nv).fill(-1);
+  const newPos = [];
+  let n = 0;
+  const newIdx = new Uint32Array(keepTri.length);
+  for (let i = 0; i < keepTri.length; i++) {
+    const v = keepTri[i];
+    if (remap[v] < 0) {
+      remap[v] = n++;
+      newPos.push(positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]);
+    }
+    newIdx[i] = remap[v];
+  }
+  return { positions: new Float32Array(newPos), indices: newIdx };
+}
+
+function removeSmallComponents(mesh, minFraction) {
+  const nv = mesh.positions.length / 3, idx = mesh.indices;
+  const parent = new Int32Array(nv);
+  for (let i = 0; i < nv; i++) parent[i] = i;
+  const find = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+  const unite = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[a] = b; };
+  for (let f = 0; f < idx.length; f += 3) { unite(idx[f], idx[f + 1]); unite(idx[f + 1], idx[f + 2]); }
+  const triCount = new Map();
+  for (let f = 0; f < idx.length; f += 3) {
+    const r = find(idx[f]);
+    triCount.set(r, (triCount.get(r) || 0) + 1);
+  }
+  let largest = 0;
+  for (const c of triCount.values()) if (c > largest) largest = c;
+  const keep = [];
+  for (let f = 0; f < idx.length; f += 3) {
+    if (triCount.get(find(idx[f])) >= largest * minFraction) keep.push(idx[f], idx[f + 1], idx[f + 2]);
+  }
+  return compactMesh(mesh.positions, new Uint32Array(keep));
+}
+
+function buildAdjacency(nv, idx) {
+  const deg = new Int32Array(nv + 1);
+  for (let f = 0; f < idx.length; f += 3) {
+    for (let e = 0; e < 3; e++) { deg[idx[f + e]] += 2; }
+  }
+  const start = new Int32Array(nv + 1);
+  for (let i = 0; i < nv; i++) start[i + 1] = start[i] + deg[i];
+  const fill = new Int32Array(nv);
+  const nb = new Int32Array(start[nv]);
+  for (let f = 0; f < idx.length; f += 3) {
+    for (let e = 0; e < 3; e++) {
+      const a = idx[f + e], b = idx[f + (e + 1) % 3], c = idx[f + (e + 2) % 3];
+      nb[start[a] + fill[a]++] = b;
+      nb[start[a] + fill[a]++] = c;
+    }
+  }
+  return { start, nb };
+}
+
+function boundaryVertices(nv, idx) {
+  const edgeCount = new Map();
+  const key = (a, b) => a < b ? a * 4294967296 + b : b * 4294967296 + a;
+  for (let f = 0; f < idx.length; f += 3) {
+    for (let e = 0; e < 3; e++) {
+      const k = key(idx[f + e], idx[f + (e + 1) % 3]);
+      edgeCount.set(k, (edgeCount.get(k) || 0) + 1);
+    }
+  }
+  const isB = new Uint8Array(nv);
+  for (const [k, c] of edgeCount) {
+    if (c === 1) {
+      const a = Math.floor(k / 4294967296), b = k - a * 4294967296;
+      isB[a] = 1; isB[b] = 1;
+    }
+  }
+  return isB;
+}
+
+function taubinSmooth(mesh, iterations) {
+  if (iterations <= 0) return mesh;
+  const p = new Float32Array(mesh.positions);
+  const nv = p.length / 3;
+  const { start, nb } = buildAdjacency(nv, mesh.indices);
+  const fixed = boundaryVertices(nv, mesh.indices);
+  const tmp = new Float32Array(p.length);
+  const pass = (lambda) => {
+    for (let v = 0; v < nv; v++) {
+      const s = start[v], e = start[v + 1];
+      if (fixed[v] || e === s) { tmp[v * 3] = p[v * 3]; tmp[v * 3 + 1] = p[v * 3 + 1]; tmp[v * 3 + 2] = p[v * 3 + 2]; continue; }
+      let ax = 0, ay = 0, az = 0;
+      for (let q = s; q < e; q++) { const w = nb[q]; ax += p[w * 3]; ay += p[w * 3 + 1]; az += p[w * 3 + 2]; }
+      const inv = 1 / (e - s);
+      tmp[v * 3] = p[v * 3] + lambda * (ax * inv - p[v * 3]);
+      tmp[v * 3 + 1] = p[v * 3 + 1] + lambda * (ay * inv - p[v * 3 + 1]);
+      tmp[v * 3 + 2] = p[v * 3 + 2] + lambda * (az * inv - p[v * 3 + 2]);
+    }
+    p.set(tmp);
+  };
+  for (let it = 0; it < iterations; it++) { pass(0.5); pass(-0.53); }
+  return { positions: p, indices: mesh.indices };
+}
+
+function fillHoles(mesh, maxEdges) {
+  const idx = mesh.indices;
+  const nv = mesh.positions.length / 3;
+  const directed = new Set();
+  const key = (a, b) => a * 4294967296 + b;
+  for (let f = 0; f < idx.length; f += 3) {
+    for (let e = 0; e < 3; e++) directed.add(key(idx[f + e], idx[f + (e + 1) % 3]));
+  }
+  // For each boundary half-edge a->b (no b->a), the fill must use b->a.
+  const next = new Map();
+  for (let f = 0; f < idx.length; f += 3) {
+    for (let e = 0; e < 3; e++) {
+      const a = idx[f + e], b = idx[f + (e + 1) % 3];
+      if (!directed.has(key(b, a))) {
+        if (!next.has(b)) next.set(b, []);
+        next.get(b).push(a);
+      }
+    }
+  }
+  const pos = Array.from(mesh.positions);
+  const tris = Array.from(idx);
+  let filled = 0, skipped = 0, nNew = nv;
+  const loops = [];
+  for (const startV of Array.from(next.keys())) {
+    while (next.has(startV) && next.get(startV).length) {
+      const loop = [startV];
+      let cur = startV, guard = 0, closed = false;
+      while (guard++ < 200000) {
+        const lst = next.get(cur);
+        if (!lst || !lst.length) break;
+        const nxt = lst.pop();
+        if (!lst.length) next.delete(cur);
+        if (nxt === startV) { closed = true; break; }
+        loop.push(nxt);
+        cur = nxt;
+      }
+      if (closed && loop.length >= 3) loops.push(loop);
+    }
+  }
+  let largest = 0;
+  for (const l of loops) if (l.length > largest) largest = l.length;
+  for (const loop of loops) {
+    if (maxEdges > 0 && loop.length > maxEdges) { skipped++; continue; }
+    let cx = 0, cy = 0, cz = 0;
+    for (const v of loop) { cx += pos[v * 3]; cy += pos[v * 3 + 1]; cz += pos[v * 3 + 2]; }
+    const L = loop.length;
+    if (L === 3) { tris.push(loop[0], loop[1], loop[2]); filled++; continue; }
+    pos.push(cx / L, cy / L, cz / L);
+    const c = nNew++;
+    for (let q = 0; q < L; q++) tris.push(loop[q], loop[(q + 1) % L], c);
+    filled++;
+  }
+  return { mesh: { positions: new Float32Array(pos), indices: new Uint32Array(tris) }, filled, skipped, loops: loops.length, largest };
+}
+
+function countBoundaryEdges(idx) {
+  const directed = new Set();
+  const key = (a, b) => a * 4294967296 + b;
+  for (let f = 0; f < idx.length; f += 3) {
+    for (let e = 0; e < 3; e++) directed.add(key(idx[f + e], idx[f + (e + 1) % 3]));
+  }
+  let b = 0;
+  for (let f = 0; f < idx.length; f += 3) {
+    for (let e = 0; e < 3; e++) if (!directed.has(key(idx[f + (e + 1) % 3], idx[f + e]))) b++;
+  }
+  return b;
+}
+
+function computeNormals(mesh) {
+  const p = mesh.positions, idx = mesh.indices;
+  const n = new Float32Array(p.length);
+  for (let f = 0; f < idx.length; f += 3) {
+    const a = idx[f], b = idx[f + 1], c = idx[f + 2];
+    const ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2];
+    const vx = p[c * 3] - p[a * 3], vy = p[c * 3 + 1] - p[a * 3 + 1], vz = p[c * 3 + 2] - p[a * 3 + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const v of [a, b, c]) { n[v * 3] += nx; n[v * 3 + 1] += ny; n[v * 3 + 2] += nz; }
+  }
+  for (let v = 0; v < n.length; v += 3) {
+    const l = Math.hypot(n[v], n[v + 1], n[v + 2]) || 1;
+    n[v] /= l; n[v + 1] /= l; n[v + 2] /= l;
+  }
+  return n;
+}
+
+function removeNonManifold(mesh) {
+  // Keep at most two faces per edge and drop faces that repeat a directed edge (inconsistent winding).
+  const idx = mesh.indices;
+  const count = new Map();
+  const dirSeen = new Set();
+  const keep = [];
+  const K = 4294967296;
+  for (let f = 0; f < idx.length; f += 3) {
+    let okF = true;
+    for (let e = 0; e < 3 && okF; e++) {
+      const a = idx[f + e], b = idx[f + (e + 1) % 3];
+      const k = a < b ? a * K + b : b * K + a;
+      if ((count.get(k) || 0) >= 2 || dirSeen.has(a * K + b)) okF = false;
+    }
+    if (!okF) continue;
+    for (let e = 0; e < 3; e++) {
+      const a = idx[f + e], b = idx[f + (e + 1) % 3];
+      const k = a < b ? a * K + b : b * K + a;
+      count.set(k, (count.get(k) || 0) + 1);
+      dirSeen.add(a * K + b);
+    }
+    keep.push(idx[f], idx[f + 1], idx[f + 2]);
+  }
+  return compactMesh(mesh.positions, new Uint32Array(keep));
+}
+
+// Min-heap keyed on cost for edge collapses.
+class EdgeHeap {
+  constructor() { this.c = []; this.a = []; this.b = []; this.va = []; this.vb = []; this.x = []; }
+  get size() { return this.c.length; }
+  push(cost, a, b, va, vb, x) {
+    const c = this.c;
+    let i = c.length;
+    c.push(cost); this.a.push(a); this.b.push(b); this.va.push(va); this.vb.push(vb); this.x.push(x);
+    while (i > 0) {
+      const pIdx = (i - 1) >> 1;
+      if (c[pIdx] <= c[i]) break;
+      this.swap(i, pIdx);
+      i = pIdx;
+    }
+  }
+  swap(i, j) {
+    for (const arr of [this.c, this.a, this.b, this.va, this.vb, this.x]) { const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  }
+  pop() {
+    const n = this.c.length;
+    const top = { cost: this.c[0], a: this.a[0], b: this.b[0], va: this.va[0], vb: this.vb[0], x: this.x[0] };
+    const last = n - 1;
+    this.swap(0, last);
+    for (const arr of [this.c, this.a, this.b, this.va, this.vb, this.x]) arr.pop();
+    let i = 0;
+    const m = this.c.length;
+    while (true) {
+      const l = 2 * i + 1, r = l + 1;
+      let s = i;
+      if (l < m && this.c[l] < this.c[s]) s = l;
+      if (r < m && this.c[r] < this.c[s]) s = r;
+      if (s === i) break;
+      this.swap(i, s);
+      i = s;
+    }
+    return top;
+  }
+}
+
+function decimate(mesh, targetFaces) {
+  // Quadric error metric edge collapse that keeps the mesh manifold (link condition + flip checks).
+  const nv = mesh.positions.length / 3;
+  const P = Float64Array.from(mesh.positions);
+  const Fc = Int32Array.from(mesh.indices);
+  const nf = Fc.length / 3;
+  if (nf <= targetFaces) return { positions: mesh.positions, indices: mesh.indices };
+  const faceAlive = new Uint8Array(nf).fill(1);
+  const vAlive = new Uint8Array(nv).fill(1);
+  const version = new Int32Array(nv);
+  const vf = Array.from({ length: nv }, () => []);
+  for (let f = 0; f < nf; f++) for (let e = 0; e < 3; e++) vf[Fc[f * 3 + e]].push(f);
+  const Q = new Float64Array(nv * 10);
+  const addQ = (v, a, b, c, d, w) => {
+    const o = v * 10;
+    Q[o] += w * a * a; Q[o + 1] += w * a * b; Q[o + 2] += w * a * c; Q[o + 3] += w * a * d;
+    Q[o + 4] += w * b * b; Q[o + 5] += w * b * c; Q[o + 6] += w * b * d;
+    Q[o + 7] += w * c * c; Q[o + 8] += w * c * d; Q[o + 9] += w * d * d;
+  };
+  const K = 4294967296;
+  const edgeFaces = new Map();
+  for (let f = 0; f < nf; f++) {
+    const a = Fc[f * 3], b = Fc[f * 3 + 1], c = Fc[f * 3 + 2];
+    const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2];
+    const wx = P[c * 3] - P[a * 3], wy = P[c * 3 + 1] - P[a * 3 + 1], wz = P[c * 3 + 2] - P[a * 3 + 2];
+    let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (len > 0) { nx /= len; ny /= len; nz /= len; }
+    const d = -(nx * P[a * 3] + ny * P[a * 3 + 1] + nz * P[a * 3 + 2]);
+    const area = len / 2;
+    addQ(a, nx, ny, nz, d, area); addQ(b, nx, ny, nz, d, area); addQ(c, nx, ny, nz, d, area);
+    for (let e = 0; e < 3; e++) {
+      const s = Fc[f * 3 + e], t = Fc[f * 3 + (e + 1) % 3];
+      const k = s < t ? s * K + t : t * K + s;
+      const lst = edgeFaces.get(k);
+      if (lst) lst.push(f); else edgeFaces.set(k, [f]);
+    }
+  }
+  // Boundary edges get a strong perpendicular-plane quadric so the outline is kept.
+  const isB = new Uint8Array(nv);
+  for (const [k, lst] of edgeFaces) {
+    if (lst.length !== 1) continue;
+    const a = Math.floor(k / K), b = k - a * K;
+    isB[a] = 1; isB[b] = 1;
+    const f = lst[0];
+    const i0 = Fc[f * 3], i1 = Fc[f * 3 + 1], i2 = Fc[f * 3 + 2];
+    const ux = P[i1 * 3] - P[i0 * 3], uy = P[i1 * 3 + 1] - P[i0 * 3 + 1], uz = P[i1 * 3 + 2] - P[i0 * 3 + 2];
+    const wx = P[i2 * 3] - P[i0 * 3], wy = P[i2 * 3 + 1] - P[i0 * 3 + 1], wz = P[i2 * 3 + 2] - P[i0 * 3 + 2];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    const ex = P[b * 3] - P[a * 3], ey = P[b * 3 + 1] - P[a * 3 + 1], ez = P[b * 3 + 2] - P[a * 3 + 2];
+    let mx = ey * nz - ez * ny, my = ez * nx - ex * nz, mz = ex * ny - ey * nx;
+    const ml = Math.sqrt(mx * mx + my * my + mz * mz);
+    if (ml === 0) continue;
+    mx /= ml; my /= ml; mz /= ml;
+    const d = -(mx * P[a * 3] + my * P[a * 3 + 1] + mz * P[a * 3 + 2]);
+    const w = 100 * (ex * ex + ey * ey + ez * ez);
+    addQ(a, mx, my, mz, d, w); addQ(b, mx, my, mz, d, w);
+  }
+  const evalQ = (q, x, y, z) => q[0] * x * x + 2 * q[1] * x * y + 2 * q[2] * x * z + 2 * q[3] * x +
+    q[4] * y * y + 2 * q[5] * y * z + 2 * q[6] * y + q[7] * z * z + 2 * q[8] * z + q[9];
+  const qs = new Float64Array(10);
+  const plan = (a, b) => {
+    for (let i = 0; i < 10; i++) qs[i] = Q[a * 10 + i] + Q[b * 10 + i];
+    const A00 = qs[0], A01 = qs[1], A02 = qs[2], A11 = qs[4], A12 = qs[5], A22 = qs[7];
+    const det = A00 * (A11 * A22 - A12 * A12) - A01 * (A01 * A22 - A12 * A02) + A02 * (A01 * A12 - A11 * A02);
+    const cands = [];
+    const scale = Math.abs(A00) + Math.abs(A11) + Math.abs(A22);
+    if (Math.abs(det) > 1e-9 * scale * scale * scale) {
+      const bx = -qs[3], by = -qs[6], bz = -qs[8];
+      const x = (bx * (A11 * A22 - A12 * A12) - A01 * (by * A22 - A12 * bz) + A02 * (by * A12 - A11 * bz)) / det;
+      const y = (A00 * (by * A22 - A12 * bz) - bx * (A01 * A22 - A12 * A02) + A02 * (A01 * bz - by * A02)) / det;
+      const z = (A00 * (A11 * bz - by * A12) - A01 * (A01 * bz - by * A02) + bx * (A01 * A12 - A11 * A02)) / det;
+      // only trust the optimum if it stays near the edge
+      const mxp = (P[a * 3] + P[b * 3]) / 2, myp = (P[a * 3 + 1] + P[b * 3 + 1]) / 2, mzp = (P[a * 3 + 2] + P[b * 3 + 2]) / 2;
+      const el = Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
+      if (Math.hypot(x - mxp, y - myp, z - mzp) < 2 * el) cands.push([x, y, z]);
+    }
+    cands.push([P[a * 3], P[a * 3 + 1], P[a * 3 + 2]], [P[b * 3], P[b * 3 + 1], P[b * 3 + 2]],
+      [(P[a * 3] + P[b * 3]) / 2, (P[a * 3 + 1] + P[b * 3 + 1]) / 2, (P[a * 3 + 2] + P[b * 3 + 2]) / 2]);
+    let best = null, bc = Infinity;
+    for (const c of cands) {
+      const v = evalQ(qs, c[0], c[1], c[2]);
+      if (v < bc) { bc = v; best = c; }
+    }
+    return { cost: Math.max(0, bc), x: best };
+  };
+  const heap = new EdgeHeap();
+  for (const k of edgeFaces.keys()) {
+    const a = Math.floor(k / K), b = k - a * K;
+    const r = plan(a, b);
+    heap.push(r.cost, a, b, 0, 0, r.x);
+  }
+  const neighbours = (v) => {
+    const s = new Set();
+    for (const f of vf[v]) {
+      if (!faceAlive[f]) continue;
+      for (let e = 0; e < 3; e++) { const w = Fc[f * 3 + e]; if (w !== v) s.add(w); }
+    }
+    return s;
+  };
+  let faceCount = nf;
+  while (faceCount > targetFaces && heap.size) {
+    const e = heap.pop();
+    const a = e.a, b = e.b;
+    if (!vAlive[a] || !vAlive[b] || version[a] !== e.va || version[b] !== e.vb) continue;
+    const shared = [];
+    for (const f of vf[a]) {
+      if (!faceAlive[f]) continue;
+      if (Fc[f * 3] === b || Fc[f * 3 + 1] === b || Fc[f * 3 + 2] === b) shared.push(f);
+    }
+    if (shared.length === 0 || shared.length > 2) continue;
+    if (shared.length === 2 && isB[a] && isB[b]) continue;
+    const Na = neighbours(a), Nb = neighbours(b);
+    let common = 0;
+    for (const w of Na) if (Nb.has(w)) common++;
+    if (common !== shared.length) continue;
+    if (Na.size + Nb.size - common - 2 < 3) continue;
+    const x = e.x;
+    // flip / degeneracy check on the faces that survive
+    let bad = false;
+    for (const v of [a, b]) {
+      for (const f of vf[v]) {
+        if (!faceAlive[f] || shared.indexOf(f) >= 0) continue;
+        const ids = [Fc[f * 3], Fc[f * 3 + 1], Fc[f * 3 + 2]];
+        const pts = ids.map((w) => [P[w * 3], P[w * 3 + 1], P[w * 3 + 2]]);
+        const o0 = triN(pts[0], pts[1], pts[2]);
+        const np = ids.map((w, q) => (w === a || w === b) ? x : pts[q]);
+        const o1 = triN(np[0], np[1], np[2]);
+        const l0 = Math.hypot(o0[0], o0[1], o0[2]), l1 = Math.hypot(o1[0], o1[1], o1[2]);
+        if (l1 < 1e-6 * (l0 + 1e-12) || (o0[0] * o1[0] + o0[1] * o1[1] + o0[2] * o1[2]) < 0.3 * l0 * l1) { bad = true; break; }
+      }
+      if (bad) break;
+    }
+    if (bad) continue;
+    // collapse b into a
+    P[a * 3] = x[0]; P[a * 3 + 1] = x[1]; P[a * 3 + 2] = x[2];
+    for (let i = 0; i < 10; i++) Q[a * 10 + i] += Q[b * 10 + i];
+    vAlive[b] = 0;
+    for (const f of shared) { faceAlive[f] = 0; faceCount--; }
+    for (const f of vf[b]) {
+      if (!faceAlive[f]) continue;
+      for (let q = 0; q < 3; q++) if (Fc[f * 3 + q] === b) Fc[f * 3 + q] = a;
+      vf[a].push(f);
+    }
+    vf[b] = [];
+    vf[a] = vf[a].filter((f) => faceAlive[f]);
+    isB[a] = isB[a] || isB[b];
+    version[a]++;
+    for (const w of neighbours(a)) {
+      const r = plan(a, w);
+      heap.push(r.cost, a, w, version[a], version[w], r.x);
+    }
+  }
+  const outIdx = [];
+  for (let f = 0; f < nf; f++) if (faceAlive[f]) outIdx.push(Fc[f * 3], Fc[f * 3 + 1], Fc[f * 3 + 2]);
+  return compactMesh(new Float32Array(P), new Uint32Array(outIdx));
+}
+
+function triN(p0, p1, p2) {
+  const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2];
+  const vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];
+  return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+}
+
+function countNonManifoldEdges(idx) {
+  const m = new Map();
+  const K = 4294967296;
+  for (let f = 0; f < idx.length; f += 3) {
+    for (let e = 0; e < 3; e++) {
+      const a = idx[f + e], b = idx[f + (e + 1) % 3];
+      const k = a < b ? a * K + b : b * K + a;
+      m.set(k, (m.get(k) || 0) + 1);
+    }
+  }
+  let n = 0;
+  for (const c of m.values()) if (c > 2) n++;
+  return n;
+}
+
+function finalMesh(opts) {
+  let mesh = extractMesh(opts.minWeight);
+  mesh = compactMesh(mesh.positions, mesh.indices);
+  mesh = removeNonManifold(mesh);
+  if (opts.removeSmall && mesh.indices.length) mesh = removeSmallComponents(mesh, 0.05);
+  if (opts.smooth > 0 && mesh.indices.length) mesh = taubinSmooth(mesh, opts.smooth);
+  let holeInfo = null;
+  if (opts.fillHoles !== 'none' && mesh.indices.length) {
+    const maxEdges = opts.fillHoles === 'small' ? 60 : 0;
+    holeInfo = { filled: 0, skipped: 0, loops: 0 };
+    // A hole outline that touches itself can leave an over-shared edge after filling; clean up and refill a few times.
+    for (let pass = 0; pass < 4; pass++) {
+      const r = fillHoles(mesh, maxEdges);
+      mesh = removeNonManifold(r.mesh);
+      holeInfo.filled += r.filled;
+      holeInfo.skipped = r.skipped;
+      holeInfo.loops += r.loops;
+      const b = countBoundaryEdges(mesh.indices);
+      if (b === 0 || (maxEdges > 0 && r.filled === 0)) break;
+    }
+    if (opts.smooth > 0) mesh = taubinSmooth(mesh, Math.min(3, opts.smooth));
+  }
+  const normals = computeNormals(mesh);
+  const boundary = countBoundaryEdges(mesh.indices);
+  const nonManifold = countNonManifoldEdges(mesh.indices);
+  return { positions: mesh.positions, indices: mesh.indices, normals, boundary, nonManifold, holeInfo };
+}
+
+// ---------- message handling ----------
+
+function handle(msg) {
+  switch (msg.type) {
+    case 'config':
+      configure(msg.cfg);
+      return { type: 'configured' };
+    case 'updateCfg':
+      Object.assign(F.cfg, msg.cfg);
+      return { type: 'cfgUpdated' };
+    case 'reset':
+      reset();
+      return { type: 'reset' };
+    case 'frame': {
+      const r = processFrame(msg.depth);
+      return Object.assign({ type: 'tracked', id: msg.id }, r);
+    }
+    case 'extract': {
+      const t0 = performance.now();
+      const m = extractMesh(1);
+      const c = compactMesh(m.positions, m.indices);
+      return { type: 'liveMesh', positions: c.positions, indices: c.indices, ms: performance.now() - t0 };
+    }
+    case 'final': {
+      const t0 = performance.now();
+      const m = finalMesh(msg.opts);
+      return Object.assign({ type: 'finalMesh', ms: performance.now() - t0 }, m);
+    }
+    case 'decimate': {
+      const m = decimate({ positions: msg.positions, indices: msg.indices }, msg.target);
+      const normals = computeNormals(m);
+      return { type: 'decimated', reqId: msg.reqId, positions: m.positions, indices: m.indices, normals };
+    }
+    default:
+      return { type: 'error', message: 'Unknown message ' + msg.type };
+  }
+}
+
+if (typeof self !== 'undefined' && typeof self.postMessage === 'function' && typeof window === 'undefined') {
+  self.onmessage = (e) => {
+    let out;
+    try {
+      out = handle(e.data);
+    } catch (err) {
+      out = { type: 'error', message: String(err && err.stack || err) };
+    }
+    const transfer = [];
+    for (const k of ['positions', 'indices', 'normals']) if (out[k] && out[k].buffer) transfer.push(out[k].buffer);
+    self.postMessage(out, transfer);
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { handle, F, extractMesh, finalMesh, decimate, compactMesh, fillHoles, countBoundaryEdges, computeNormals, taubinSmooth, removeNonManifold };
+}
+
+</script>
+<script>
+// MaixSense A010 protocol: frame parser, depth decoding, packet builder and a synthetic sensor for testing.
+'use strict';
+
+const A010 = (() => {
+  const HEAD0 = 0x00, HEAD1 = 0xFF;
+  const TAILS = [0xDD, 0xCC];
+
+  // Streaming frame parser. Feed it raw bytes; it calls onFrame for every valid frame.
+  class FrameParser {
+    constructor(onFrame) {
+      this.onFrame = onFrame;
+      this.buf = new Uint8Array(65536);
+      this.len = 0;
+      this.stats = { frames: 0, badChecksum: 0, badTail: 0, skipped: 0, dupes: 0 };
+      this.lastId = -1;
+      this.text = '';
+      this.onText = null;
+    }
+
+    push(bytes) {
+      if (this.len + bytes.length > this.buf.length) {
+        const nb = new Uint8Array(Math.max(this.buf.length * 2, this.len + bytes.length));
+        nb.set(this.buf.subarray(0, this.len));
+        this.buf = nb;
+      }
+      this.buf.set(bytes, this.len);
+      this.len += bytes.length;
+      this.parse();
+    }
+
+    parse() {
+      const b = this.buf;
+      let pos = 0;
+      while (true) {
+        // find header
+        let h = -1;
+        for (let i = pos; i + 1 < this.len; i++) {
+          if (b[i] === HEAD0 && b[i + 1] === HEAD1) { h = i; break; }
+        }
+        if (h < 0) {
+          // keep the last byte (could be the first half of a header)
+          this.collectText(pos, Math.max(pos, this.len - 1));
+          pos = Math.max(pos, this.len - 1);
+          break;
+        }
+        if (h > pos) { this.collectText(pos, h); this.stats.skipped += h - pos; }
+        pos = h;
+        if (this.len - pos < 4) break;
+        const dataLen = b[pos + 2] | (b[pos + 3] << 8);
+        if (dataLen < 16 || dataLen > 16 + 100 * 100) { pos += 1; this.stats.skipped++; continue; }
+        const frameLen = 4 + dataLen + 2;
+        if (this.len - pos < frameLen) break;
+        const tail = b[pos + frameLen - 1];
+        let sum = 0;
+        for (let i = pos; i < pos + frameLen - 2; i++) sum += b[i];
+        if (TAILS.indexOf(tail) < 0) { this.stats.badTail++; pos += 1; continue; }
+        if ((sum & 0xFF) !== b[pos + frameLen - 2]) { this.stats.badChecksum++; pos += 1; continue; }
+        const f = b.subarray(pos, pos + frameLen);
+        const rows = f[14], cols = f[15];
+        const id = f[16] | (f[17] << 8);
+        const payloadLen = dataLen - 16;
+        if (rows * cols === payloadLen && rows > 0 && cols > 0) {
+          if (id === this.lastId) {
+            this.stats.dupes++;
+          } else {
+            this.lastId = id;
+            this.stats.frames++;
+            this.onFrame({
+              rows,
+              cols,
+              id,
+              command: f[4],
+              outputMode: f[5],
+              sensorTemp: f[6],
+              driverTemp: f[7],
+              exposure: f[8] | (f[9] << 8) | (f[10] << 16) | (f[11] << 24),
+              errorCode: f[12],
+              ispVersion: f[18],
+              pixels: new Uint8Array(f.subarray(20, 20 + payloadLen))
+            });
+          }
+        }
+        pos += frameLen;
+      }
+      if (pos > 0) {
+        b.copyWithin(0, pos, this.len);
+        this.len -= pos;
+      }
+    }
+
+    collectText(a, z) {
+      if (!this.onText || z <= a) return;
+      for (let i = a; i < z; i++) {
+        const c = this.buf[i];
+        if (c === 10 || c === 13) {
+          if (this.text.trim()) this.onText(this.text.trim());
+          this.text = '';
+        } else if (c >= 32 && c < 127) {
+          this.text += String.fromCharCode(c);
+          if (this.text.length > 200) this.text = '';
+        }
+      }
+    }
+  }
+
+  // Lookup table from 8-bit pixel to distance in mm.
+  function depthLUT(unit, keep255) {
+    const lut = new Float32Array(256);
+    for (let p = 0; p < 256; p++) {
+      if (p === 0 || (p === 255 && !keep255)) { lut[p] = 0; continue; }
+      lut[p] = unit > 0 ? p * unit : (p / 5.1) * (p / 5.1);
+    }
+    return lut;
+  }
+
+  function encodeDepth(z, unit) {
+    if (!(z > 0)) return 255;
+    const p = unit > 0 ? Math.round(z / unit) : Math.round(5.1 * Math.sqrt(z));
+    if (p < 1) return 1;
+    if (p > 254) return 255;
+    return p;
+  }
+
+  function buildPacket(rows, cols, id, pixels) {
+    const dataLen = 16 + rows * cols;
+    const pkt = new Uint8Array(4 + dataLen + 2);
+    pkt[0] = HEAD0; pkt[1] = HEAD1;
+    pkt[2] = dataLen & 0xFF; pkt[3] = (dataLen >> 8) & 0xFF;
+    pkt[4] = 0; pkt[5] = 0; pkt[6] = 32; pkt[7] = 30;
+    pkt[8] = 0x10; pkt[9] = 0x27; pkt[10] = 0; pkt[11] = 0;
+    pkt[12] = 0; pkt[13] = 0;
+    pkt[14] = rows; pkt[15] = cols;
+    pkt[16] = id & 0xFF; pkt[17] = (id >> 8) & 0xFF;
+    pkt[18] = 1; pkt[19] = 0;
+    pkt.set(pixels, 20);
+    let sum = 0;
+    for (let i = 0; i < pkt.length - 2; i++) sum += pkt[i];
+    pkt[pkt.length - 2] = sum & 0xFF;
+    pkt[pkt.length - 1] = 0xDD;
+    return pkt;
+  }
+
+  // ---------- synthetic scene for the simulator (Z-up scene frame, mm) ----------
+
+  function sdBox(px, py, pz, bx, by, bz) {
+    const qx = Math.abs(px) - bx, qy = Math.abs(py) - by, qz = Math.abs(pz) - bz;
+    const ox = Math.max(qx, 0), oy = Math.max(qy, 0), oz = Math.max(qz, 0);
+    return Math.sqrt(ox * ox + oy * oy + oz * oz) + Math.min(Math.max(qx, Math.max(qy, qz)), 0);
+  }
+
+  function sceneSDF(x, y, z) {
+    // table: thick disc of radius 260 mm, top at z = 0
+    let d = Math.max(Math.hypot(x, y) - 260, Math.abs(z + 10) - 10);
+    // mug: hollow cylinder r 45, height 95, open top, wall 5, base 6
+    const rr = Math.hypot(x, y);
+    const outer = Math.max(rr - 45, Math.abs(z - 47.5) - 47.5);
+    const inner = Math.max(rr - 40, Math.abs(z - 56) - 45);
+    d = Math.min(d, Math.max(outer, -inner));
+    // handle: torus in the XZ plane at x = 52, z = 50
+    const hx = x - 52, hz = z - 50;
+    const q = Math.hypot(hx, hz) - 26;
+    const torus = Math.hypot(q, y) - 7;
+    d = Math.min(d, Math.max(torus, -(rr - 44)));
+    // sphere
+    d = Math.min(d, Math.hypot(x - 105, y - 55, z - 32) - 32);
+    // box with rounded edges
+    d = Math.min(d, sdBox(x + 100, y + 30, z - 20, 32, 22, 20) - 3);
+    return d;
+  }
+
+  class Simulator {
+    constructor(opts) {
+      this.W = opts.W || 100;
+      this.H = opts.H || 100;
+      this.fx = opts.fx; this.fy = opts.fy; this.cx = opts.cx; this.cy = opts.cy;
+      this.unit = opts.unit || 0;
+      this.frame = 0;
+      this.framesPerRev = opts.framesPerRev || 240;
+      this.noise = opts.noise === undefined ? 1 : opts.noise;
+      this.radius = opts.radius || 430;
+      this.height = opts.height || 230;
+    }
+
+    pose(frame) {
+      const a = (frame / this.framesPerRev) * Math.PI * 2 - Math.PI / 2;
+      const jitter = 8 * Math.sin(frame * 0.37);
+      const C = [this.radius * Math.cos(a), this.radius * Math.sin(a), this.height + jitter + 40 * Math.sin(a * 2)];
+      const T = [0, 0, 40];
+      let fx = T[0] - C[0], fy = T[1] - C[1], fz = T[2] - C[2];
+      let l = Math.hypot(fx, fy, fz); fx /= l; fy /= l; fz /= l;
+      // right = f x up(0, 0, 1)
+      let rx = fy, ry = -fx, rz = 0;
+      l = Math.hypot(rx, ry, rz); rx /= l; ry /= l; rz /= l;
+      // down = f x right
+      const dx = fy * rz - fz * ry, dy = fz * rx - fx * rz, dz = fx * ry - fy * rx;
+      return { C, right: [rx, ry, rz], down: [dx, dy, dz], fwd: [fx, fy, fz] };
+    }
+
+    render(frame) {
+      const P = this.pose(frame);
+      const W = this.W, H = this.H;
+      const px = new Uint8Array(W * H);
+      for (let v = 0; v < H; v++) {
+        for (let u = 0; u < W; u++) {
+          const a = (u - this.cx) / this.fx, b = (v - this.cy) / this.fy;
+          const dx = P.right[0] * a + P.down[0] * b + P.fwd[0];
+          const dy = P.right[1] * a + P.down[1] * b + P.fwd[1];
+          const dz = P.right[2] * a + P.down[2] * b + P.fwd[2];
+          const dl = Math.hypot(dx, dy, dz);
+          let t = 100, hit = false;
+          for (let s = 0; s < 96; s++) {
+            const d = sceneSDF(P.C[0] + dx * t, P.C[1] + dy * t, P.C[2] + dz * t);
+            if (d < 0.3) { hit = true; break; }
+            t += d / dl;
+            if (t > 2400) break;
+          }
+          let z = hit ? t : 0;
+          if (hit && this.noise > 0) z += this.noise * gauss() * (1.5 + 0.004 * z);
+          px[v * W + u] = hit ? encodeDepth(z, this.unit) : 255;
+        }
+      }
+      return px;
+    }
+
+    nextPacket() {
+      const pixels = this.render(this.frame);
+      const pkt = buildPacket(this.H, this.W, this.frame & 0xFFFF, pixels);
+      this.frame++;
+      return pkt;
+    }
+  }
+
+  function gauss() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  return { FrameParser, depthLUT, encodeDepth, buildPacket, Simulator, sceneSDF };
+})();
+
+if (typeof module !== 'undefined') module.exports = A010;
+
+</script>
+<script>
+// Mesh and point-cloud exporters. Input meshes are { positions, indices, normals } in millimetres, Z up.
+'use strict';
+
+const Exporters = (() => {
+  const enc = new TextEncoder();
+  const APP = 'A010 Scanner';
+
+  // ---------- helpers ----------
+
+  function bbox(p) {
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < p.length; i += 3) {
+      for (let a = 0; a < 3; a++) {
+        if (p[i + a] < mn[a]) mn[a] = p[i + a];
+        if (p[i + a] > mx[a]) mx[a] = p[i + a];
+      }
+    }
+    return { min: mn, max: mx };
+  }
+
+  function faceNormal(p, a, b, c) {
+    const ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2];
+    const vx = p[c * 3] - p[a * 3], vy = p[c * 3 + 1] - p[a * 3 + 1], vz = p[c * 3 + 2] - p[a * 3 + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (l > 0) { nx /= l; ny /= l; nz /= l; }
+    return [nx, ny, nz, l];
+  }
+
+  function f4(v) { return (Math.abs(v) < 5e-5 ? 0 : v).toFixed(4); }
+  function f6(v) { return (Math.abs(v) < 5e-7 ? 0 : v).toFixed(6); }
+
+  function isoStamp(d) {
+    const z = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds());
+  }
+
+  function concat(parts) {
+    let n = 0;
+    for (const p of parts) n += p.length;
+    const out = new Uint8Array(n);
+    let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    return out;
+  }
+
+  function textChunks(lines) {
+    // Encode large line arrays in slices to avoid one giant string.
+    const parts = [];
+    for (let i = 0; i < lines.length; i += 20000) parts.push(enc.encode(lines.slice(i, i + 20000).join('\n') + '\n'));
+    return concat(parts);
+  }
+
+  function edgeStats(idx) {
+    const m = new Map();
+    for (let f = 0; f < idx.length; f += 3) {
+      for (let e = 0; e < 3; e++) {
+        const a = idx[f + e], b = idx[f + (e + 1) % 3];
+        const k = a < b ? a * 4294967296 + b : b * 4294967296 + a;
+        m.set(k, (m.get(k) || 0) + 1);
+      }
+    }
+    let boundary = 0, nonManifold = 0;
+    for (const c of m.values()) { if (c === 1) boundary++; else if (c > 2) nonManifold++; }
+    return { boundary, nonManifold, edges: m.size };
+  }
+
+  // CRC-32 (IEEE) for ZIP
+  const CRC32_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(data) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < data.length; i++) c = CRC32_TABLE[(c ^ data[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  // CRC-32C (Castagnoli) for E57 pages
+  const CRC32C_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0x82F63B78 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32c(data, start, end) {
+    let c = 0xFFFFFFFF;
+    for (let i = start; i < end; i++) c = CRC32C_TABLE[(c ^ data[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  async function deflateRaw(data) {
+    if (typeof CompressionStream === 'undefined') return null;
+    const cs = new CompressionStream('deflate-raw');
+    const stream = new Blob([data]).stream().pipeThrough(cs);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  async function makeZip(files, compress) {
+    const local = [], central = [];
+    let offset = 0;
+    const now = new Date();
+    const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    for (const f of files) {
+      const name = enc.encode(f.name);
+      const crc = crc32(f.data);
+      let method = 0, body = f.data;
+      if (compress) {
+        const d = await deflateRaw(f.data);
+        if (d && d.length < f.data.length) { method = 8; body = d; }
+      }
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034B50, true);
+      lh.setUint16(4, 20, true);
+      lh.setUint16(6, 0x0800, true);
+      lh.setUint16(8, method, true);
+      lh.setUint16(10, dosTime, true);
+      lh.setUint16(12, dosDate, true);
+      lh.setUint32(14, crc, true);
+      lh.setUint32(18, body.length, true);
+      lh.setUint32(22, f.data.length, true);
+      lh.setUint16(26, name.length, true);
+      lh.setUint16(28, 0, true);
+      local.push(new Uint8Array(lh.buffer), name, body);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014B50, true);
+      ch.setUint16(4, 20, true);
+      ch.setUint16(6, 20, true);
+      ch.setUint16(8, 0x0800, true);
+      ch.setUint16(10, method, true);
+      ch.setUint16(12, dosTime, true);
+      ch.setUint16(14, dosDate, true);
+      ch.setUint32(16, crc, true);
+      ch.setUint32(20, body.length, true);
+      ch.setUint32(24, f.data.length, true);
+      ch.setUint16(28, name.length, true);
+      ch.setUint32(42, offset, true);
+      central.push(new Uint8Array(ch.buffer), name);
+      offset += 30 + name.length + body.length;
+    }
+    const cd = concat(central);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054B50, true);
+    end.setUint16(8, files.length, true);
+    end.setUint16(10, files.length, true);
+    end.setUint32(12, cd.length, true);
+    end.setUint32(16, offset, true);
+    return concat([...local, cd, new Uint8Array(end.buffer)]);
+  }
+
+  // ---------- STL ----------
+
+  function stlBinary(mesh) {
+    const p = mesh.positions, idx = mesh.indices;
+    const nf = idx.length / 3;
+    const buf = new ArrayBuffer(84 + nf * 50);
+    const dv = new DataView(buf);
+    const head = enc.encode(APP + ' binary STL, units: millimetres');
+    new Uint8Array(buf, 0, 80).set(head.subarray(0, 80));
+    dv.setUint32(80, nf, true);
+    let o = 84;
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = idx[f], b = idx[f + 1], c = idx[f + 2];
+      const n = faceNormal(p, a, b, c);
+      dv.setFloat32(o, n[0], true); dv.setFloat32(o + 4, n[1], true); dv.setFloat32(o + 8, n[2], true);
+      o += 12;
+      for (const v of [a, b, c]) {
+        dv.setFloat32(o, p[v * 3], true); dv.setFloat32(o + 4, p[v * 3 + 1], true); dv.setFloat32(o + 8, p[v * 3 + 2], true);
+        o += 12;
+      }
+      dv.setUint16(o, 0, true);
+      o += 2;
+    }
+    return new Uint8Array(buf);
+  }
+
+  function stlAscii(mesh, name) {
+    const p = mesh.positions, idx = mesh.indices;
+    const lines = ['solid ' + name];
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = idx[f], b = idx[f + 1], c = idx[f + 2];
+      const n = faceNormal(p, a, b, c);
+      lines.push('  facet normal ' + f6(n[0]) + ' ' + f6(n[1]) + ' ' + f6(n[2]), '    outer loop');
+      for (const v of [a, b, c]) lines.push('      vertex ' + f4(p[v * 3]) + ' ' + f4(p[v * 3 + 1]) + ' ' + f4(p[v * 3 + 2]));
+      lines.push('    endloop', '  endfacet');
+    }
+    lines.push('endsolid ' + name);
+    return textChunks(lines);
+  }
+
+  // ---------- OBJ ----------
+
+  function obj(mesh, name) {
+    const p = mesh.positions, n = mesh.normals, idx = mesh.indices;
+    const lines = ['# ' + APP + ' scan', '# units: millimetres, Z up', 'o ' + name];
+    for (let i = 0; i < p.length; i += 3) lines.push('v ' + f4(p[i]) + ' ' + f4(p[i + 1]) + ' ' + f4(p[i + 2]));
+    if (n) for (let i = 0; i < n.length; i += 3) lines.push('vn ' + f6(n[i]) + ' ' + f6(n[i + 1]) + ' ' + f6(n[i + 2]));
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = idx[f] + 1, b = idx[f + 1] + 1, c = idx[f + 2] + 1;
+      lines.push(n ? 'f ' + a + '//' + a + ' ' + b + '//' + b + ' ' + c + '//' + c : 'f ' + a + ' ' + b + ' ' + c);
+    }
+    return textChunks(lines);
+  }
+
+  // ---------- PLY ----------
+
+  function plyMesh(mesh) {
+    const p = mesh.positions, n = mesh.normals, idx = mesh.indices;
+    const nv = p.length / 3, nf = idx.length / 3;
+    const header = enc.encode([
+      'ply', 'format binary_little_endian 1.0', 'comment ' + APP + ' mesh, units: millimetres, Z up',
+      'element vertex ' + nv, 'property float x', 'property float y', 'property float z',
+      'property float nx', 'property float ny', 'property float nz',
+      'element face ' + nf, 'property list uchar int vertex_indices', 'end_header', ''
+    ].join('\n'));
+    const body = new DataView(new ArrayBuffer(nv * 24 + nf * 13));
+    let o = 0;
+    for (let v = 0; v < nv; v++) {
+      for (let a = 0; a < 3; a++) { body.setFloat32(o, p[v * 3 + a], true); o += 4; }
+      for (let a = 0; a < 3; a++) { body.setFloat32(o, n ? n[v * 3 + a] : 0, true); o += 4; }
+    }
+    for (let f = 0; f < idx.length; f += 3) {
+      body.setUint8(o, 3); o += 1;
+      body.setInt32(o, idx[f], true); body.setInt32(o + 4, idx[f + 1], true); body.setInt32(o + 8, idx[f + 2], true);
+      o += 12;
+    }
+    return concat([header, new Uint8Array(body.buffer)]);
+  }
+
+  function plyPoints(mesh) {
+    // Point cloud in metres (for Dalux, ReCap and other point-cloud tools).
+    const p = mesh.positions, n = mesh.normals;
+    const nv = p.length / 3;
+    const header = enc.encode([
+      'ply', 'format binary_little_endian 1.0', 'comment ' + APP + ' point cloud, units: metres, Z up',
+      'element vertex ' + nv, 'property double x', 'property double y', 'property double z',
+      'property float nx', 'property float ny', 'property float nz', 'end_header', ''
+    ].join('\n'));
+    const body = new DataView(new ArrayBuffer(nv * 36));
+    let o = 0;
+    for (let v = 0; v < nv; v++) {
+      for (let a = 0; a < 3; a++) { body.setFloat64(o, p[v * 3 + a] / 1000, true); o += 8; }
+      for (let a = 0; a < 3; a++) { body.setFloat32(o, n ? n[v * 3 + a] : 0, true); o += 4; }
+    }
+    return concat([header, new Uint8Array(body.buffer)]);
+  }
+
+  // ---------- 3MF ----------
+
+  async function threeMF(mesh, name) {
+    const p = mesh.positions, idx = mesh.indices;
+    const lines = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">',
+      ' <metadata name="Application">' + APP + '</metadata>',
+      ' <metadata name="Title">' + escXml(name) + '</metadata>',
+      ' <resources>',
+      '  <object id="1" type="model" name="' + escXml(name) + '">',
+      '   <mesh>',
+      '    <vertices>'
+    ];
+    for (let i = 0; i < p.length; i += 3) lines.push('     <vertex x="' + f4(p[i]) + '" y="' + f4(p[i + 1]) + '" z="' + f4(p[i + 2]) + '"/>');
+    lines.push('    </vertices>', '    <triangles>');
+    for (let f = 0; f < idx.length; f += 3) lines.push('     <triangle v1="' + idx[f] + '" v2="' + idx[f + 1] + '" v3="' + idx[f + 2] + '"/>');
+    lines.push('    </triangles>', '   </mesh>', '  </object>', ' </resources>', ' <build>', '  <item objectid="1"/>', ' </build>', '</model>');
+    const model = textChunks(lines);
+    const types = enc.encode('<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>\n');
+    const rels = enc.encode('<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>\n');
+    return makeZip([
+      { name: '[Content_Types].xml', data: types },
+      { name: '_rels/.rels', data: rels },
+      { name: '3D/3dmodel.model', data: model }
+    ], true);
+  }
+
+  function escXml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // ---------- AMF ----------
+
+  function amf(mesh, name) {
+    const p = mesh.positions, idx = mesh.indices;
+    const lines = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<amf unit="millimeter" version="1.1">',
+      ' <metadata type="name">' + escXml(name) + '</metadata>',
+      ' <metadata type="cad">' + APP + '</metadata>',
+      ' <object id="0">',
+      '  <metadata type="name">' + escXml(name) + '</metadata>',
+      '  <mesh>',
+      '   <vertices>'
+    ];
+    for (let i = 0; i < p.length; i += 3) {
+      lines.push('    <vertex><coordinates><x>' + f4(p[i]) + '</x><y>' + f4(p[i + 1]) + '</y><z>' + f4(p[i + 2]) + '</z></coordinates></vertex>');
+    }
+    lines.push('   </vertices>', '   <volume>');
+    for (let f = 0; f < idx.length; f += 3) lines.push('    <triangle><v1>' + idx[f] + '</v1><v2>' + idx[f + 1] + '</v2><v3>' + idx[f + 2] + '</v3></triangle>');
+    lines.push('   </volume>', '  </mesh>', ' </object>', '</amf>');
+    return textChunks(lines);
+  }
+
+  // ---------- glTF binary ----------
+
+  function glb(mesh, name) {
+    // glTF is Y up and in metres: (x, y, z)mm Z-up -> (x, z, -y) m
+    const p = mesh.positions, n = mesh.normals, idx = mesh.indices;
+    const nv = p.length / 3;
+    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3);
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (let v = 0; v < nv; v++) {
+      const x = p[v * 3] / 1000, y = p[v * 3 + 2] / 1000, z = -p[v * 3 + 1] / 1000;
+      pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
+      const c = [x, y, z];
+      for (let a = 0; a < 3; a++) { if (c[a] < mn[a]) mn[a] = c[a]; if (c[a] > mx[a]) mx[a] = c[a]; }
+      if (n) { nor[v * 3] = n[v * 3]; nor[v * 3 + 1] = n[v * 3 + 2]; nor[v * 3 + 2] = -n[v * 3 + 1]; }
+    }
+    const ind = new Uint32Array(idx);
+    const bin = concat([new Uint8Array(pos.buffer), new Uint8Array(nor.buffer), new Uint8Array(ind.buffer)]);
+    const json = {
+      asset: { version: '2.0', generator: APP },
+      scene: 0,
+      scenes: [{ nodes: [0] }],
+      nodes: [{ mesh: 0, name }],
+      meshes: [{ name, primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, indices: 2, material: 0 }] }],
+      materials: [{ name: 'scan', doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [0.8, 0.8, 0.8, 1], metallicFactor: 0, roughnessFactor: 0.8 } }],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: nv, type: 'VEC3', min: mn, max: mx },
+        { bufferView: 1, componentType: 5126, count: nv, type: 'VEC3' },
+        { bufferView: 2, componentType: 5125, count: ind.length, type: 'SCALAR' }
+      ],
+      bufferViews: [
+        { buffer: 0, byteOffset: 0, byteLength: pos.byteLength, target: 34962 },
+        { buffer: 0, byteOffset: pos.byteLength, byteLength: nor.byteLength, target: 34962 },
+        { buffer: 0, byteOffset: pos.byteLength * 2, byteLength: ind.byteLength, target: 34963 }
+      ],
+      buffers: [{ byteLength: bin.length }]
+    };
+    let js = enc.encode(JSON.stringify(json));
+    const jsPad = (4 - js.length % 4) % 4;
+    if (jsPad) js = concat([js, enc.encode(' '.repeat(jsPad))]);
+    const binPad = (4 - bin.length % 4) % 4;
+    const binP = binPad ? concat([bin, new Uint8Array(binPad)]) : bin;
+    const total = 12 + 8 + js.length + 8 + binP.length;
+    const head = new DataView(new ArrayBuffer(12));
+    head.setUint32(0, 0x46546C67, true); head.setUint32(4, 2, true); head.setUint32(8, total, true);
+    const jh = new DataView(new ArrayBuffer(8));
+    jh.setUint32(0, js.length, true); jh.setUint32(4, 0x4E4F534A, true);
+    const bh = new DataView(new ArrayBuffer(8));
+    bh.setUint32(0, binP.length, true); bh.setUint32(4, 0x004E4942, true);
+    return concat([new Uint8Array(head.buffer), new Uint8Array(jh.buffer), js, new Uint8Array(bh.buffer), binP]);
+  }
+
+  // ---------- FBX (ASCII 7.4) ----------
+
+  function fbx(mesh, name) {
+    const p = mesh.positions, n = mesh.normals, idx = mesh.indices;
+    const vals = [];
+    for (let i = 0; i < p.length; i++) vals.push(f4(p[i]));
+    const poly = [];
+    for (let f = 0; f < idx.length; f += 3) poly.push(idx[f], idx[f + 1], -idx[f + 2] - 1);
+    const nrm = [];
+    if (n) for (let i = 0; i < n.length; i++) nrm.push(f6(n[i]));
+    const now = new Date();
+    const out = [
+      '; FBX 7.4.0 project file',
+      '; Created by ' + APP,
+      '; ----------------------------------------------------',
+      '',
+      'FBXHeaderExtension:  {',
+      '\tFBXHeaderVersion: 1003',
+      '\tFBXVersion: 7400',
+      '\tCreationTimeStamp:  {',
+      '\t\tVersion: 1000',
+      '\t\tYear: ' + now.getFullYear(),
+      '\t\tMonth: ' + (now.getMonth() + 1),
+      '\t\tDay: ' + now.getDate(),
+      '\t\tHour: ' + now.getHours(),
+      '\t\tMinute: ' + now.getMinutes(),
+      '\t\tSecond: ' + now.getSeconds(),
+      '\t\tMillisecond: 0',
+      '\t}',
+      '\tCreator: "' + APP + '"',
+      '}',
+      'GlobalSettings:  {',
+      '\tVersion: 1000',
+      '\tProperties70:  {',
+      '\t\tP: "UpAxis", "int", "Integer", "",2',
+      '\t\tP: "UpAxisSign", "int", "Integer", "",1',
+      '\t\tP: "FrontAxis", "int", "Integer", "",1',
+      '\t\tP: "FrontAxisSign", "int", "Integer", "",-1',
+      '\t\tP: "CoordAxis", "int", "Integer", "",0',
+      '\t\tP: "CoordAxisSign", "int", "Integer", "",1',
+      '\t\tP: "OriginalUpAxis", "int", "Integer", "",2',
+      '\t\tP: "OriginalUpAxisSign", "int", "Integer", "",1',
+      '\t\tP: "UnitScaleFactor", "double", "Number", "",0.1',
+      '\t\tP: "OriginalUnitScaleFactor", "double", "Number", "",0.1',
+      '\t}',
+      '}',
+      'Documents:  {',
+      '\tCount: 1',
+      '\tDocument: 1000000000, "", "Scene" {',
+      '\t\tProperties70:  {',
+      '\t\t\tP: "SourceObject", "object", "", ""',
+      '\t\t\tP: "ActiveAnimStackName", "KString", "", "", ""',
+      '\t\t}',
+      '\t\tRootNode: 0',
+      '\t}',
+      '}',
+      'References:  {',
+      '}',
+      'Definitions:  {',
+      '\tVersion: 100',
+      '\tCount: 4',
+      '\tObjectType: "GlobalSettings" {',
+      '\t\tCount: 1',
+      '\t}',
+      '\tObjectType: "Model" {',
+      '\t\tCount: 1',
+      '\t}',
+      '\tObjectType: "Geometry" {',
+      '\t\tCount: 1',
+      '\t}',
+      '\tObjectType: "Material" {',
+      '\t\tCount: 1',
+      '\t}',
+      '}',
+      'Objects:  {',
+      '\tGeometry: 1000000001, "Geometry::' + name + '", "Mesh" {',
+      '\t\tVertices: *' + vals.length + ' {',
+      '\t\t\ta: ' + vals.join(','),
+      '\t\t} ',
+      '\t\tPolygonVertexIndex: *' + poly.length + ' {',
+      '\t\t\ta: ' + poly.join(','),
+      '\t\t} ',
+      '\t\tGeometryVersion: 124'
+    ];
+    if (n) {
+      out.push(
+        '\t\tLayerElementNormal: 0 {',
+        '\t\t\tVersion: 101',
+        '\t\t\tName: ""',
+        '\t\t\tMappingInformationType: "ByVertice"',
+        '\t\t\tReferenceInformationType: "Direct"',
+        '\t\t\tNormals: *' + nrm.length + ' {',
+        '\t\t\t\ta: ' + nrm.join(','),
+        '\t\t\t} ',
+        '\t\t}'
+      );
+    }
+    out.push(
+      '\t\tLayerElementMaterial: 0 {',
+      '\t\t\tVersion: 101',
+      '\t\t\tName: ""',
+      '\t\t\tMappingInformationType: "AllSame"',
+      '\t\t\tReferenceInformationType: "IndexToDirect"',
+      '\t\t\tMaterials: *1 {',
+      '\t\t\t\ta: 0',
+      '\t\t\t} ',
+      '\t\t}',
+      '\t\tLayer: 0 {',
+      '\t\t\tVersion: 100'
+    );
+    if (n) out.push('\t\t\tLayerElement:  {', '\t\t\t\tType: "LayerElementNormal"', '\t\t\t\tTypedIndex: 0', '\t\t\t}');
+    out.push(
+      '\t\t\tLayerElement:  {',
+      '\t\t\t\tType: "LayerElementMaterial"',
+      '\t\t\t\tTypedIndex: 0',
+      '\t\t\t}',
+      '\t\t}',
+      '\t}',
+      '\tModel: 1000000002, "Model::' + name + '", "Mesh" {',
+      '\t\tVersion: 232',
+      '\t\tProperties70:  {',
+      '\t\t\tP: "DefaultAttributeIndex", "int", "Integer", "",0',
+      '\t\t}',
+      '\t\tShading: T',
+      '\t\tCulling: "CullingOff"',
+      '\t}',
+      '\tMaterial: 1000000003, "Material::scan", "" {',
+      '\t\tVersion: 102',
+      '\t\tShadingModel: "phong"',
+      '\t\tMultiLayer: 0',
+      '\t\tProperties70:  {',
+      '\t\t\tP: "DiffuseColor", "Color", "", "A",0.8,0.8,0.8',
+      '\t\t}',
+      '\t}',
+      '}',
+      'Connections:  {',
+      '\tC: "OO",1000000002,0',
+      '\tC: "OO",1000000001,1000000002',
+      '\tC: "OO",1000000003,1000000002',
+      '}',
+      ''
+    );
+    return enc.encode(out.join('\n'));
+  }
+
+  // ---------- 3DS ----------
+
+  function threeDS(mesh, name) {
+    const p = mesh.positions, idx = mesh.indices;
+    const chunk = (id, parts) => {
+      const body = concat(parts);
+      const h = new DataView(new ArrayBuffer(6));
+      h.setUint16(0, id, true);
+      h.setUint32(2, body.length + 6, true);
+      return concat([new Uint8Array(h.buffer), body]);
+    };
+    const u32 = (v) => { const d = new DataView(new ArrayBuffer(4)); d.setUint32(0, v, true); return new Uint8Array(d.buffer); };
+    const f32 = (v) => { const d = new DataView(new ArrayBuffer(4)); d.setFloat32(0, v, true); return new Uint8Array(d.buffer); };
+    // split into parts of <= 65535 vertices / faces
+    const objects = [];
+    let map = new Map(), verts = [], faces = [];
+    const flush = () => {
+      if (!faces.length) return;
+      objects.push({ verts, faces });
+      map = new Map(); verts = []; faces = [];
+    };
+    for (let f = 0; f < idx.length; f += 3) {
+      let need = 0;
+      for (let e = 0; e < 3; e++) if (!map.has(idx[f + e])) need++;
+      if (verts.length / 3 + need > 65535 || faces.length / 3 >= 65535) flush();
+      const tri = [];
+      for (let e = 0; e < 3; e++) {
+        const v = idx[f + e];
+        let li = map.get(v);
+        if (li === undefined) { li = verts.length / 3; map.set(v, li); verts.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]); }
+        tri.push(li);
+      }
+      faces.push(tri[0], tri[1], tri[2]);
+    }
+    flush();
+    const objChunks = objects.map((o, k) => {
+      const nv = o.verts.length / 3, nf = o.faces.length / 3;
+      const pa = new DataView(new ArrayBuffer(2 + nv * 12));
+      pa.setUint16(0, nv, true);
+      for (let i = 0; i < o.verts.length; i++) pa.setFloat32(2 + i * 4, o.verts[i], true);
+      const fa = new DataView(new ArrayBuffer(2 + nf * 8));
+      fa.setUint16(0, nf, true);
+      for (let i = 0; i < nf; i++) {
+        fa.setUint16(2 + i * 8, o.faces[i * 3], true);
+        fa.setUint16(4 + i * 8, o.faces[i * 3 + 1], true);
+        fa.setUint16(6 + i * 8, o.faces[i * 3 + 2], true);
+        fa.setUint16(8 + i * 8, 7, true);
+      }
+      const mtx = concat([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0].map(f32));
+      const objName = (name.replace(/[^A-Za-z0-9_]/g, '').slice(0, 6) || 'SCAN') + String(k + 1).padStart(2, '0');
+      return chunk(0x4000, [
+        enc.encode(objName), new Uint8Array([0]),
+        chunk(0x4100, [
+          chunk(0x4110, [new Uint8Array(pa.buffer)]),
+          chunk(0x4160, [mtx]),
+          chunk(0x4120, [new Uint8Array(fa.buffer)])
+        ])
+      ]);
+    });
+    return chunk(0x4D4D, [
+      chunk(0x0002, [u32(3)]),
+      chunk(0x3D3D, [chunk(0x3D3E, [u32(3)]), chunk(0x0100, [f32(1)]), ...objChunks])
+    ]);
+  }
+
+  // ---------- DXF (R12) ----------
+
+  function dxfHeader(p) {
+    const b = bbox(p);
+    return [
+      '0', 'SECTION', '2', 'HEADER',
+      '9', '$ACADVER', '1', 'AC1009',
+      '9', '$INSBASE', '10', '0.0', '20', '0.0', '30', '0.0',
+      '9', '$EXTMIN', '10', f4(b.min[0]), '20', f4(b.min[1]), '30', f4(b.min[2]),
+      '9', '$EXTMAX', '10', f4(b.max[0]), '20', f4(b.max[1]), '30', f4(b.max[2]),
+      '0', 'ENDSEC',
+      '0', 'SECTION', '2', 'TABLES',
+      '0', 'TABLE', '2', 'LAYER', '70', '1',
+      '0', 'LAYER', '2', 'SCAN', '70', '0', '62', '7', '6', 'CONTINUOUS',
+      '0', 'ENDTAB',
+      '0', 'ENDSEC',
+      '0', 'SECTION', '2', 'ENTITIES'
+    ];
+  }
+
+  function dxfPolyface(mesh) {
+    const p = mesh.positions, idx = mesh.indices;
+    const L = dxfHeader(p);
+    const LIMIT = 32000;
+    let map = new Map(), verts = [], faces = [];
+    const flush = () => {
+      if (!faces.length) return;
+      L.push('0', 'POLYLINE', '8', 'SCAN', '66', '1', '10', '0.0', '20', '0.0', '30', '0.0', '70', '64', '71', String(verts.length), '72', String(faces.length / 3));
+      for (const v of verts) L.push('0', 'VERTEX', '8', 'SCAN', '10', f4(p[v * 3]), '20', f4(p[v * 3 + 1]), '30', f4(p[v * 3 + 2]), '70', '192');
+      for (let f = 0; f < faces.length; f += 3) {
+        L.push('0', 'VERTEX', '8', 'SCAN', '10', '0.0', '20', '0.0', '30', '0.0', '70', '128', '71', String(faces[f]), '72', String(faces[f + 1]), '73', String(faces[f + 2]));
+      }
+      L.push('0', 'SEQEND', '8', 'SCAN');
+      map = new Map(); verts = []; faces = [];
+    };
+    for (let f = 0; f < idx.length; f += 3) {
+      let need = 0;
+      for (let e = 0; e < 3; e++) if (!map.has(idx[f + e])) need++;
+      if (verts.length + need > LIMIT || faces.length / 3 >= LIMIT) flush();
+      for (let e = 0; e < 3; e++) {
+        const v = idx[f + e];
+        let li = map.get(v);
+        if (li === undefined) { verts.push(v); li = verts.length; map.set(v, li); }
+        faces.push(li);
+      }
+    }
+    flush();
+    L.push('0', 'ENDSEC', '0', 'EOF');
+    return textChunks(L);
+  }
+
+  function dxf3dFace(mesh) {
+    const p = mesh.positions, idx = mesh.indices;
+    const L = dxfHeader(p);
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = idx[f], b = idx[f + 1], c = idx[f + 2];
+      L.push('0', '3DFACE', '8', 'SCAN',
+        '10', f4(p[a * 3]), '20', f4(p[a * 3 + 1]), '30', f4(p[a * 3 + 2]),
+        '11', f4(p[b * 3]), '21', f4(p[b * 3 + 1]), '31', f4(p[b * 3 + 2]),
+        '12', f4(p[c * 3]), '22', f4(p[c * 3 + 1]), '32', f4(p[c * 3 + 2]),
+        '13', f4(p[c * 3]), '23', f4(p[c * 3 + 1]), '33', f4(p[c * 3 + 2]));
+    }
+    L.push('0', 'ENDSEC', '0', 'EOF');
+    return textChunks(L);
+  }
+
+  // ---------- STEP (AP214, faceted B-rep built from planar advanced faces) ----------
+
+  function step(mesh, name) {
+    const p = mesh.positions, idx = mesh.indices;
+    const L = [];
+    let id = 0;
+    const add = (s) => { id++; L.push('#' + id + '=' + s + ';'); return id; };
+    const ref = (i) => '#' + i;
+    const stats = edgeStats(idx);
+    const closed = stats.boundary === 0 && stats.nonManifold === 0;
+    const now = new Date();
+    const sname = String(name).replace(/'/g, '');
+    const appCtx = add("APPLICATION_CONTEXT('core data for automotive mechanical design processes')");
+    add("APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000," + ref(appCtx) + ')');
+    const prodCtx = add("PRODUCT_CONTEXT(''," + ref(appCtx) + ",'mechanical')");
+    const pdCtx = add("PRODUCT_DEFINITION_CONTEXT('part definition'," + ref(appCtx) + ",'design')");
+    const prod = add("PRODUCT('" + sname + "','" + sname + "',''," + '(' + ref(prodCtx) + '))');
+    add("PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(" + ref(prod) + '))');
+    const pdf = add("PRODUCT_DEFINITION_FORMATION('',''," + ref(prod) + ')');
+    const pd = add("PRODUCT_DEFINITION('design',''," + ref(pdf) + ',' + ref(pdCtx) + ')');
+    const pds = add("PRODUCT_DEFINITION_SHAPE(''," + "''," + ref(pd) + ')');
+    const lenU = add('(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))');
+    const angU = add('(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))');
+    const solU = add('(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())');
+    const unc = add('UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-03),' + ref(lenU) + ",'distance_accuracy_value','confusion accuracy')");
+    const ctx = add('(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((' + ref(unc) + '))GLOBAL_UNIT_ASSIGNED_CONTEXT((' + ref(lenU) + ',' + ref(angU) + ',' + ref(solU) + "))REPRESENTATION_CONTEXT('Context3D','3D Context with UNIT and UNCERTAINTY'))");
+    const o0 = add("CARTESIAN_POINT('',(0.,0.,0.))");
+    const z0 = add("DIRECTION('',(0.,0.,1.))");
+    const x0 = add("DIRECTION('',(1.,0.,0.))");
+    const ax0 = add("AXIS2_PLACEMENT_3D(''," + ref(o0) + ',' + ref(z0) + ',' + ref(x0) + ')');
+    // vertices
+    const nv = p.length / 3;
+    const cp = new Int32Array(nv), vp = new Int32Array(nv);
+    const used = new Uint8Array(nv);
+    for (let i = 0; i < idx.length; i++) used[idx[i]] = 1;
+    for (let v = 0; v < nv; v++) {
+      if (!used[v]) continue;
+      cp[v] = add("CARTESIAN_POINT('',(" + f4(p[v * 3]) + ',' + f4(p[v * 3 + 1]) + ',' + f4(p[v * 3 + 2]) + '))');
+      vp[v] = add("VERTEX_POINT(''," + ref(cp[v]) + ')');
+    }
+    // edges
+    const edges = new Map();
+    const edgeOf = (a, b) => {
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      const k = lo * 4294967296 + hi;
+      let e = edges.get(k);
+      if (e === undefined) {
+        const dx = p[hi * 3] - p[lo * 3], dy = p[hi * 3 + 1] - p[lo * 3 + 1], dz = p[hi * 3 + 2] - p[lo * 3 + 2];
+        const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const dir = add("DIRECTION('',(" + f6(dx / len) + ',' + f6(dy / len) + ',' + f6(dz / len) + '))');
+        const vec = add("VECTOR(''," + ref(dir) + ',' + f4(len) + ')');
+        const line = add("LINE(''," + ref(cp[lo]) + ',' + ref(vec) + ')');
+        e = add("EDGE_CURVE(''," + ref(vp[lo]) + ',' + ref(vp[hi]) + ',' + ref(line) + ',.T.)');
+        edges.set(k, e);
+      }
+      return { e, forward: a < b };
+    };
+    const faces = [];
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = idx[f], b = idx[f + 1], c = idx[f + 2];
+      const n = faceNormal(p, a, b, c);
+      if (!(n[3] > 1e-9)) continue;
+      const oes = [[a, b], [b, c], [c, a]].map(([s, t]) => {
+        const r = edgeOf(s, t);
+        return add("ORIENTED_EDGE('',*,*," + ref(r.e) + ',' + (r.forward ? '.T.' : '.F.') + ')');
+      });
+      const loop = add("EDGE_LOOP('',(" + oes.map(ref).join(',') + '))');
+      const bound = add("FACE_OUTER_BOUND(''," + ref(loop) + ',.T.)');
+      const ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2];
+      const ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
+      // make the reference direction exactly perpendicular to the normal
+      let rx = ux / ul, ry = uy / ul, rz = uz / ul;
+      const d = rx * n[0] + ry * n[1] + rz * n[2];
+      rx -= d * n[0]; ry -= d * n[1]; rz -= d * n[2];
+      const rl = Math.sqrt(rx * rx + ry * ry + rz * rz);
+      rx /= rl; ry /= rl; rz /= rl;
+      const nd = add("DIRECTION('',(" + f6(n[0]) + ',' + f6(n[1]) + ',' + f6(n[2]) + '))');
+      const rd = add("DIRECTION('',(" + f6(rx) + ',' + f6(ry) + ',' + f6(rz) + '))');
+      const ax = add("AXIS2_PLACEMENT_3D(''," + ref(cp[a]) + ',' + ref(nd) + ',' + ref(rd) + ')');
+      const plane = add("PLANE(''," + ref(ax) + ')');
+      faces.push(add("ADVANCED_FACE('',(" + ref(bound) + '),' + ref(plane) + ',.T.)'));
+    }
+    let rep;
+    if (closed) {
+      const shell = add("CLOSED_SHELL('',(" + faces.map(ref).join(',') + '))');
+      const brep = add("MANIFOLD_SOLID_BREP('" + sname + "'," + ref(shell) + ')');
+      rep = add("ADVANCED_BREP_SHAPE_REPRESENTATION('" + sname + "',(" + ref(ax0) + ',' + ref(brep) + '),' + ref(ctx) + ')');
+    } else {
+      const shell = add("OPEN_SHELL('',(" + faces.map(ref).join(',') + '))');
+      const sbsm = add("SHELL_BASED_SURFACE_MODEL('" + sname + "',(" + ref(shell) + '))');
+      rep = add("MANIFOLD_SURFACE_SHAPE_REPRESENTATION('" + sname + "',(" + ref(ax0) + ',' + ref(sbsm) + '),' + ref(ctx) + ')');
+    }
+    add('SHAPE_DEFINITION_REPRESENTATION(' + ref(pds) + ',' + ref(rep) + ')');
+    const head = [
+      'ISO-10303-21;',
+      'HEADER;',
+      "FILE_DESCRIPTION(('" + APP + " scan mesh'),'2;1');",
+      "FILE_NAME('" + sname + ".step','" + isoStamp(now) + "',(''),(''),'" + APP + "','" + APP + "','');",
+      "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));",
+      'ENDSEC;',
+      'DATA;'
+    ];
+    return textChunks(head.concat(L, ['ENDSEC;', 'END-ISO-10303-21;']));
+  }
+
+  // ---------- IFC 2x3 ----------
+
+  function ifcGuid() {
+    const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
+    let s = chars[Math.floor(Math.random() * 4)];
+    for (let i = 0; i < 21; i++) s += chars[Math.floor(Math.random() * 64)];
+    return s;
+  }
+
+  function ifc(mesh, name) {
+    const p = mesh.positions, idx = mesh.indices;
+    const L = [];
+    let id = 0;
+    const add = (s) => { id++; L.push('#' + id + '=' + s + ';'); return id; };
+    const r = (i) => '#' + i;
+    const sname = String(name).replace(/'/g, '');
+    const ts = Math.floor(Date.now() / 1000);
+    const person = add("IFCPERSON($,$,'',$,$,$,$,$)");
+    const org = add("IFCORGANIZATION($,'" + APP + "',$,$,$)");
+    const po = add('IFCPERSONANDORGANIZATION(' + r(person) + ',' + r(org) + ',$)');
+    const appl = add('IFCAPPLICATION(' + r(org) + ",'1.0','" + APP + "','A010Scanner')");
+    const oh = add('IFCOWNERHISTORY(' + r(po) + ',' + r(appl) + ',$,.ADDED.,$,$,$,' + ts + ')');
+    const uLen = add('IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.)');
+    const uArea = add('IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)');
+    const uVol = add('IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)');
+    const uAng = add('IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)');
+    const units = add('IFCUNITASSIGNMENT((' + [uLen, uArea, uVol, uAng].map(r).join(',') + '))');
+    const o = add('IFCCARTESIANPOINT((0.,0.,0.))');
+    const zd = add('IFCDIRECTION((0.,0.,1.))');
+    const xd = add('IFCDIRECTION((1.,0.,0.))');
+    const ax = add('IFCAXIS2PLACEMENT3D(' + r(o) + ',' + r(zd) + ',' + r(xd) + ')');
+    const ctx = add("IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05," + r(ax) + ',$)');
+    const proj = add("IFCPROJECT('" + ifcGuid() + "'," + r(oh) + ",'" + sname + "',$,$,$,$,(" + r(ctx) + '),' + r(units) + ')');
+    const lpSite = add('IFCLOCALPLACEMENT($,' + r(ax) + ')');
+    const site = add("IFCSITE('" + ifcGuid() + "'," + r(oh) + ",'Site',$,$," + r(lpSite) + ',$,$,.ELEMENT.,$,$,$,$,$)');
+    const lpBld = add('IFCLOCALPLACEMENT(' + r(lpSite) + ',' + r(ax) + ')');
+    const bld = add("IFCBUILDING('" + ifcGuid() + "'," + r(oh) + ",'Building',$,$," + r(lpBld) + ',$,$,.ELEMENT.,$,$,$)');
+    const lpSt = add('IFCLOCALPLACEMENT(' + r(lpBld) + ',' + r(ax) + ')');
+    const storey = add("IFCBUILDINGSTOREY('" + ifcGuid() + "'," + r(oh) + ",'Scan level',$,$," + r(lpSt) + ',$,$,.ELEMENT.,0.)');
+    add("IFCRELAGGREGATES('" + ifcGuid() + "'," + r(oh) + ',$,$,' + r(proj) + ',(' + r(site) + '))');
+    add("IFCRELAGGREGATES('" + ifcGuid() + "'," + r(oh) + ',$,$,' + r(site) + ',(' + r(bld) + '))');
+    add("IFCRELAGGREGATES('" + ifcGuid() + "'," + r(oh) + ',$,$,' + r(bld) + ',(' + r(storey) + '))');
+    const nv = p.length / 3;
+    const pts = new Int32Array(nv);
+    const used = new Uint8Array(nv);
+    for (let i = 0; i < idx.length; i++) used[idx[i]] = 1;
+    for (let v = 0; v < nv; v++) {
+      if (used[v]) pts[v] = add('IFCCARTESIANPOINT((' + f4(p[v * 3]) + ',' + f4(p[v * 3 + 1]) + ',' + f4(p[v * 3 + 2]) + '))');
+    }
+    const faces = [];
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = idx[f], b = idx[f + 1], c = idx[f + 2];
+      if (a === b || b === c || a === c) continue;
+      const loop = add('IFCPOLYLOOP((' + r(pts[a]) + ',' + r(pts[b]) + ',' + r(pts[c]) + '))');
+      const bound = add('IFCFACEOUTERBOUND(' + r(loop) + ',.T.)');
+      faces.push(add('IFCFACE((' + r(bound) + '))'));
+    }
+    const cfs = add('IFCCONNECTEDFACESET((' + faces.map(r).join(',') + '))');
+    const fbsm = add('IFCFACEBASEDSURFACEMODEL((' + r(cfs) + '))');
+    const shape = add('IFCSHAPEREPRESENTATION(' + r(ctx) + ",'Body','SurfaceModel',(" + r(fbsm) + '))');
+    const pds = add('IFCPRODUCTDEFINITIONSHAPE($,$,(' + r(shape) + '))');
+    const lpEl = add('IFCLOCALPLACEMENT(' + r(lpSt) + ',' + r(ax) + ')');
+    const proxy = add("IFCBUILDINGELEMENTPROXY('" + ifcGuid() + "'," + r(oh) + ",'" + sname + "','Scanned with a MaixSense A010',$," + r(lpEl) + ',' + r(pds) + ',$,$)');
+    add("IFCRELCONTAINEDINSPATIALSTRUCTURE('" + ifcGuid() + "'," + r(oh) + ',$,$,(' + r(proxy) + '),' + r(storey) + ')');
+    const head = [
+      'ISO-10303-21;',
+      'HEADER;',
+      "FILE_DESCRIPTION(('ViewDefinition [CoordinationView_V2.0]'),'2;1');",
+      "FILE_NAME('" + sname + ".ifc','" + isoStamp(new Date()) + "',(''),(''),'" + APP + "','" + APP + "','');",
+      "FILE_SCHEMA(('IFC2X3'));",
+      'ENDSEC;',
+      'DATA;'
+    ];
+    return textChunks(head.concat(L, ['ENDSEC;', 'END-ISO-10303-21;']));
+  }
+
+  // ---------- point clouds ----------
+
+  function las(mesh) {
+    // LAS 1.2, point format 0, metres, 0.1 mm resolution
+    const p = mesh.positions;
+    const n = p.length / 3;
+    const b = bbox(p);
+    const scale = 0.0001;
+    const off = b.min.map((v) => Math.floor(v / 1000));
+    const buf = new ArrayBuffer(227 + n * 20);
+    const dv = new DataView(buf);
+    const u8 = new Uint8Array(buf);
+    u8.set(enc.encode('LASF'), 0);
+    dv.setUint8(24, 1); dv.setUint8(25, 2);
+    u8.set(enc.encode(APP.padEnd(32, '\0')).subarray(0, 32), 26);
+    u8.set(enc.encode(APP.padEnd(32, '\0')).subarray(0, 32), 58);
+    const now = new Date();
+    const doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+    dv.setUint16(90, doy, true); dv.setUint16(92, now.getFullYear(), true);
+    dv.setUint16(94, 227, true);
+    dv.setUint32(96, 227, true);
+    dv.setUint32(100, 0, true);
+    dv.setUint8(104, 0);
+    dv.setUint16(105, 20, true);
+    dv.setUint32(107, n, true);
+    dv.setUint32(111, n, true);
+    for (let a = 0; a < 3; a++) dv.setFloat64(131 + a * 8, scale, true);
+    for (let a = 0; a < 3; a++) dv.setFloat64(155 + a * 8, off[a], true);
+    dv.setFloat64(179, b.max[0] / 1000, true); dv.setFloat64(187, b.min[0] / 1000, true);
+    dv.setFloat64(195, b.max[1] / 1000, true); dv.setFloat64(203, b.min[1] / 1000, true);
+    dv.setFloat64(211, b.max[2] / 1000, true); dv.setFloat64(219, b.min[2] / 1000, true);
+    let o = 227;
+    for (let i = 0; i < n; i++) {
+      for (let a = 0; a < 3; a++) dv.setInt32(o + a * 4, Math.round((p[i * 3 + a] / 1000 - off[a]) / scale), true);
+      dv.setUint16(o + 12, 0, true);
+      dv.setUint8(o + 14, 9);
+      dv.setUint8(o + 15, 1);
+      dv.setInt8(o + 16, 0);
+      dv.setUint8(o + 17, 0);
+      dv.setUint16(o + 18, 1, true);
+      o += 20;
+    }
+    return u8;
+  }
+
+  function pts(mesh) {
+    const p = mesh.positions, n = p.length / 3;
+    const lines = [String(n)];
+    for (let i = 0; i < p.length; i += 3) lines.push(f6(p[i] / 1000) + ' ' + f6(p[i + 1] / 1000) + ' ' + f6(p[i + 2] / 1000) + ' 0 200 200 200');
+    return textChunks(lines);
+  }
+
+  function xyz(mesh) {
+    const p = mesh.positions;
+    const lines = [];
+    for (let i = 0; i < p.length; i += 3) lines.push(f6(p[i] / 1000) + ' ' + f6(p[i + 1] / 1000) + ' ' + f6(p[i + 2] / 1000));
+    return textChunks(lines);
+  }
+
+  function e57(mesh, name, opts) {
+    // ASTM E57 v1.0: 1024-byte pages, 1020 logical bytes + CRC-32C each.
+    const crcBigEndian = !opts || opts.crcBigEndian !== false;
+    const p = mesh.positions, n = p.length / 3;
+    const LP = 1020;
+    const phys = (logical) => Math.floor(logical / LP) * 1024 + (logical % LP);
+    const b = bbox(p);
+    // binary section at the start of page 1
+    const secStart = LP;
+    const PER = 2048;
+    const packets = [];
+    for (let s = 0; s < n; s += PER) {
+      const cnt = Math.min(PER, n - s);
+      const headerLen = 6 + 3 * 2;
+      let len = headerLen + cnt * 24;
+      const pad = (4 - len % 4) % 4;
+      len += pad;
+      const pk = new DataView(new ArrayBuffer(len));
+      pk.setUint8(0, 1);
+      pk.setUint8(1, 0);
+      pk.setUint16(2, len - 1, true);
+      pk.setUint16(4, 3, true);
+      for (let a = 0; a < 3; a++) pk.setUint16(6 + a * 2, cnt * 8, true);
+      let o = headerLen;
+      for (let a = 0; a < 3; a++) {
+        for (let i = 0; i < cnt; i++) { pk.setFloat64(o, p[(s + i) * 3 + a] / 1000, true); o += 8; }
+      }
+      packets.push(new Uint8Array(pk.buffer));
+    }
+    const dataLen = packets.reduce((acc, q) => acc + q.length, 0);
+    const secLen = 32 + dataLen;
+    const sec = new DataView(new ArrayBuffer(32));
+    sec.setUint8(0, 1);
+    sec.setBigUint64(8, BigInt(secLen), true);
+    sec.setBigUint64(16, BigInt(phys(secStart + 32)), true);
+    sec.setBigUint64(24, 0n, true);
+    const secEnd = secStart + secLen;
+    const xmlStart = Math.ceil(secEnd / LP) * LP;
+    const guid = () => '{' + 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = Math.random() * 16 | 0;
+      return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+    }) + '}';
+    const gps = (Date.now() / 1000) - 315964800 + 18;
+    const fl = (v) => (v / 1000).toExponential(12);
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<e57Root type="Structure" xmlns="http://www.astm.org/COMMIT/E57/2010-e57-v1.0">',
+      '  <formatName type="String"><![CDATA[ASTM E57 3D Imaging Data File]]></formatName>',
+      '  <guid type="String"><![CDATA[' + guid() + ']]></guid>',
+      '  <versionMajor type="Integer">1</versionMajor>',
+      '  <versionMinor type="Integer">0</versionMinor>',
+      '  <e57LibraryVersion type="String"><![CDATA[' + APP + ']]></e57LibraryVersion>',
+      '  <coordinateMetadata type="String"><![CDATA[]]></coordinateMetadata>',
+      '  <creationDateTime type="Structure">',
+      '    <dateTimeValue type="Float">' + gps.toExponential(12) + '</dateTimeValue>',
+      '    <isAtomicClockReferenced type="Integer">0</isAtomicClockReferenced>',
+      '  </creationDateTime>',
+      '  <data3D type="Vector" allowHeterogeneousChildren="1">',
+      '    <vectorChild type="Structure">',
+      '      <guid type="String"><![CDATA[' + guid() + ']]></guid>',
+      '      <name type="String"><![CDATA[' + name + ']]></name>',
+      '      <description type="String"><![CDATA[' + APP + ' scan, units: metres]]></description>',
+      '      <cartesianBounds type="Structure">',
+      '        <xMinimum type="Float">' + fl(b.min[0]) + '</xMinimum>',
+      '        <xMaximum type="Float">' + fl(b.max[0]) + '</xMaximum>',
+      '        <yMinimum type="Float">' + fl(b.min[1]) + '</yMinimum>',
+      '        <yMaximum type="Float">' + fl(b.max[1]) + '</yMaximum>',
+      '        <zMinimum type="Float">' + fl(b.min[2]) + '</zMinimum>',
+      '        <zMaximum type="Float">' + fl(b.max[2]) + '</zMaximum>',
+      '      </cartesianBounds>',
+      '      <points type="CompressedVector" fileOffset="' + phys(secStart) + '" recordCount="' + n + '">',
+      '        <prototype type="Structure">',
+      '          <cartesianX type="Float"/>',
+      '          <cartesianY type="Float"/>',
+      '          <cartesianZ type="Float"/>',
+      '        </prototype>',
+      '        <codecs type="Vector" allowHeterogeneousChildren="1"/>',
+      '      </points>',
+      '    </vectorChild>',
+      '  </data3D>',
+      '  <images2D type="Vector" allowHeterogeneousChildren="1"/>',
+      '</e57Root>',
+      ''
+    ].join('\n');
+    const xmlBytes = enc.encode(xml);
+    const logicalLen = xmlStart + xmlBytes.length;
+    const pages = Math.ceil(logicalLen / LP);
+    const logical = new Uint8Array(pages * LP);
+    // header
+    const hd = new DataView(logical.buffer, 0, 48);
+    logical.set(enc.encode('ASTM-E57'), 0);
+    hd.setUint32(8, 1, true);
+    hd.setUint32(12, 0, true);
+    hd.setBigUint64(16, BigInt(pages * 1024), true);
+    hd.setBigUint64(24, BigInt(phys(xmlStart)), true);
+    hd.setBigUint64(32, BigInt(xmlBytes.length), true);
+    hd.setBigUint64(40, 1024n, true);
+    logical.set(new Uint8Array(sec.buffer), secStart);
+    let o = secStart + 32;
+    for (const pk of packets) { logical.set(pk, o); o += pk.length; }
+    logical.set(xmlBytes, xmlStart);
+    const out = new Uint8Array(pages * 1024);
+    const odv = new DataView(out.buffer);
+    for (let pg = 0; pg < pages; pg++) {
+      out.set(logical.subarray(pg * LP, pg * LP + LP), pg * 1024);
+      const c = crc32c(out, pg * 1024, pg * 1024 + LP);
+      odv.setUint32(pg * 1024 + LP, c, !crcBigEndian);
+    }
+    return out;
+  }
+
+  // ---------- registry ----------
+
+  const FORMATS = [
+    { id: 'stl', label: 'STL (binary)', ext: 'stl', mime: 'model/stl', apps: ['Bambu', 'Fusion'], fn: (m) => stlBinary(m) },
+    { id: 'stla', label: 'STL (ASCII)', ext: 'stl', mime: 'model/stl', apps: ['Bambu', 'Fusion'], suffix: '-ascii', fn: (m, n) => stlAscii(m, n) },
+    { id: '3mf', label: '3MF', ext: '3mf', mime: 'model/3mf', apps: ['Bambu', 'Fusion'], fn: (m, n) => threeMF(m, n) },
+    { id: 'obj', label: 'OBJ', ext: 'obj', mime: 'model/obj', apps: ['Bambu', 'Fusion'], fn: (m, n) => obj(m, n) },
+    { id: 'amf', label: 'AMF', ext: 'amf', mime: 'application/x-amf', apps: ['Bambu'], fn: (m, n) => amf(m, n) },
+    { id: 'step', label: 'STEP (AP214)', ext: 'step', mime: 'model/step', apps: ['Bambu', 'Fusion', 'AutoCAD'], heavy: true, fn: (m, n) => step(m, n) },
+    { id: 'fbx', label: 'FBX (ASCII 7.4)', ext: 'fbx', mime: 'application/octet-stream', apps: ['Fusion', 'AutoCAD'], fn: (m, n) => fbx(m, n) },
+    { id: 'dxf', label: 'DXF polyface mesh', ext: 'dxf', mime: 'image/vnd.dxf', apps: ['AutoCAD', 'Dalux'], fn: (m) => dxfPolyface(m) },
+    { id: 'dxf3d', label: 'DXF 3D faces', ext: 'dxf', mime: 'image/vnd.dxf', apps: ['AutoCAD', 'Dalux'], suffix: '-3dface', fn: (m) => dxf3dFace(m) },
+    { id: '3ds', label: '3DS', ext: '3ds', mime: 'application/x-3ds', apps: ['AutoCAD'], fn: (m, n) => threeDS(m, n) },
+    { id: 'ifc', label: 'IFC 2x3', ext: 'ifc', mime: 'application/x-step', apps: ['Dalux'], heavy: true, fn: (m, n) => ifc(m, n) },
+    { id: 'e57', label: 'E57 point cloud', ext: 'e57', mime: 'application/octet-stream', apps: ['Dalux', 'AutoCAD (via ReCap)'], fn: (m, n) => e57(m, n) },
+    { id: 'las', label: 'LAS point cloud', ext: 'las', mime: 'application/octet-stream', apps: ['Dalux', 'AutoCAD (via ReCap)'], fn: (m) => las(m) },
+    { id: 'plyp', label: 'PLY point cloud', ext: 'ply', mime: 'application/octet-stream', apps: ['Dalux'], suffix: '-points', fn: (m) => plyPoints(m) },
+    { id: 'pts', label: 'PTS point cloud', ext: 'pts', mime: 'text/plain', apps: ['Dalux', 'AutoCAD (via ReCap)'], fn: (m) => pts(m) },
+    { id: 'xyz', label: 'XYZ point cloud', ext: 'xyz', mime: 'text/plain', apps: ['Dalux', 'AutoCAD (via ReCap)'], fn: (m) => xyz(m) },
+    { id: 'ply', label: 'PLY mesh', ext: 'ply', mime: 'application/octet-stream', apps: ['other'], fn: (m) => plyMesh(m) },
+    { id: 'glb', label: 'glTF binary (GLB)', ext: 'glb', mime: 'model/gltf-binary', apps: ['other'], fn: (m, n) => glb(m, n) }
+  ];
+
+  return {
+    FORMATS, makeZip, bbox, edgeStats, crc32, crc32c,
+    stlBinary, stlAscii, obj, plyMesh, plyPoints, threeMF, amf, glb, fbx, threeDS, dxfPolyface, dxf3dFace, step, ifc, las, pts, xyz, e57
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = Exporters;
+
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* global A010, Exporters */
+
+const $ = (id) => document.getElementById(id);
+const enc = new TextEncoder();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const DEFAULT_INTR = { fx: 50 / Math.tan(35 * Math.PI / 180), fy: 50 / Math.tan(30 * Math.PI / 180), cx: 49.5, cy: 49.5 };
+
+const state = {
+  source: null,
+  parser: null,
+  lut: null,
+  lutUnit: -1,
+  W: 100,
+  H: 100,
+  rayNorm: null,
+  scanning: false,
+  paused: false,
+  workerBusy: false,
+  pendingFrame: null,
+  pendingFinal: null,
+  pendingDecimate: [],
+  lastExtract: 0,
+  extractDue: false,
+  configured: false,
+  finalMesh: null,
+  decimated: new Map(),
+  decimateWaiters: new Map(),
+  reqId: 0,
+  recording: null,
+  lastFrameTime: 0,
+  fpsCount: 0,
+  fpsT0: performance.now(),
+  fps: 0,
+  frames: 0,
+  fused: 0,
+  tracking: 'idle',
+  lastDepth: null,
+  watchdog: null,
+  keepalive: null,
+  lastExport: null
+};
+
+// ---------------------------------------------------------------- logging
+
+function log(msg, kind) {
+  const el = $('log');
+  const line = document.createElement('div');
+  line.className = 'logline' + (kind ? ' ' + kind : '');
+  const t = new Date();
+  line.textContent = t.toTimeString().slice(0, 8) + '  ' + msg;
+  el.prepend(line);
+  while (el.childNodes.length > 200) el.removeChild(el.lastChild);
+}
+
+function setStatus(text, kind) {
+  const s = $('connStatus');
+  s.textContent = text;
+  s.className = 'pill ' + (kind || '');
+}
+
+// ---------------------------------------------------------------- settings
+
+function num(id, dflt) {
+  const v = parseFloat($(id).value);
+  return Number.isFinite(v) ? v : dflt;
+}
+
+function settings() {
+  return {
+    unit: parseInt($('unit').value, 10),
+    binn: parseInt($('binn').value, 10),
+    fps: Math.max(1, Math.min(19, Math.round(num('fps', 15)))),
+    lcd: $('lcd').checked,
+    keepalive: $('keepalive').checked,
+    iface: $('iface').value,
+    fx: num('fx', DEFAULT_INTR.fx),
+    fy: num('fy', DEFAULT_INTR.fy),
+    cx: num('cx', DEFAULT_INTR.cx),
+    cy: num('cy', DEFAULT_INTR.cy),
+    radial: $('radial').checked,
+    depthScale: num('depthScale', 1),
+    depthOffset: num('depthOffset', 0),
+    keep255: false,
+    mode: $('mode').value,
+    near: num('near', 150),
+    far: num('far', 700),
+    volumeSize: parseInt($('volSize').value, 10),
+    N: parseInt($('volRes').value, 10),
+    smooth: parseInt($('smooth').value, 10),
+    removeSmall: $('removeSmall').checked,
+    fillHoles: $('fillHoles').value,
+    place: $('place').checked,
+    heavyTarget: parseInt($('heavyTarget').value, 10) || 10000,
+    allTarget: parseInt($('allTarget').value, 10) || 0,
+    share: $('useShare').checked,
+    baseName: ($('fileName').value || 'scan').replace(/[^A-Za-z0-9 _.-]/g, '').trim() || 'scan'
+  };
+}
+
+function scaledIntrinsics(s, W, H) {
+  const sx = W / 100, sy = H / 100;
+  return { fx: s.fx * sx, fy: s.fy * sy, cx: (s.cx + 0.5) * sx - 0.5, cy: (s.cy + 0.5) * sy - 0.5 };
+}
+
+// ---------------------------------------------------------------- worker
+
+const workerSrc = document.getElementById('worker-src').textContent;
+const worker = new Worker(URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' })));
+
+function post(msg, transfer) {
+  state.workerBusy = true;
+  worker.postMessage(msg, transfer || []);
+}
+
+function workerConfig() {
+  const s = settings();
+  const k = scaledIntrinsics(s, state.W, state.H);
+  return {
+    W: state.W, H: state.H, fx: k.fx, fy: k.fy, cx: k.cx, cy: k.cy,
+    N: s.N, volumeSize: s.volumeSize, truncVoxels: 6, near: s.near, far: s.far,
+    maxWeight: 64, mode: s.mode, icpIterations: 20, edgeFilter: true, bilateral: true
+  };
+}
+
+function pump() {
+  if (state.workerBusy) return;
+  if (!state.configured) {
+    post({ type: 'config', cfg: workerConfig() });
+    return;
+  }
+  if (state.pendingDecimate.length) {
+    post(state.pendingDecimate.shift());
+    return;
+  }
+  if (state.pendingFinal) {
+    const opts = state.pendingFinal;
+    state.pendingFinal = null;
+    post({ type: 'final', opts });
+    return;
+  }
+  if (state.scanning && state.extractDue) {
+    state.extractDue = false;
+    state.lastExtract = performance.now();
+    post({ type: 'extract' });
+    return;
+  }
+  if (state.pendingFrame && state.scanning && !state.paused) {
+    const d = state.pendingFrame;
+    state.pendingFrame = null;
+    post({ type: 'frame', depth: d.depth, id: d.id }, [d.depth.buffer]);
+  }
+}
+
+worker.onmessage = (e) => {
+  const m = e.data;
+  state.workerBusy = false;
+  switch (m.type) {
+    case 'configured':
+      state.configured = true;
+      break;
+    case 'tracked':
+      onTracked(m);
+      if (performance.now() - state.lastExtract > 900) state.extractDue = true;
+      break;
+    case 'liveMesh':
+      setMesh(liveMesh, m.positions, m.indices, null);
+      updateGrid(liveMesh);
+      break;
+    case 'finalMesh':
+      onFinalMesh(m);
+      break;
+    case 'decimated': {
+      const w = state.decimateWaiters.get(m.reqId);
+      state.decimateWaiters.delete(m.reqId);
+      if (w) w({ positions: m.positions, indices: m.indices, normals: m.normals });
+      break;
+    }
+    case 'error':
+      log('Processing error: ' + m.message, 'err');
+      break;
+    default:
+      break;
+  }
+  pump();
+};
+
+function reconfigure() {
+  state.configured = false;
+  state.fused = 0;
+  pump();
+}
+
+// ---------------------------------------------------------------- frames
+
+function ensureLUT(unit) {
+  if (state.lutUnit !== unit) {
+    state.lut = A010.depthLUT(unit, false);
+    state.lutUnit = unit;
+  }
+}
+
+function ensureRayNorm(s) {
+  const key = state.W + 'x' + state.H + ':' + s.fx + ',' + s.fy + ',' + s.cx + ',' + s.cy;
+  if (state.rayNormKey === key) return;
+  const k = scaledIntrinsics(s, state.W, state.H);
+  const rn = new Float32Array(state.W * state.H);
+  for (let v = 0; v < state.H; v++) {
+    for (let u = 0; u < state.W; u++) {
+      const a = (u - k.cx) / k.fx, b = (v - k.cy) / k.fy;
+      rn[v * state.W + u] = Math.sqrt(1 + a * a + b * b);
+    }
+  }
+  state.rayNorm = rn;
+  state.rayNormKey = key;
+}
+
+function onData(bytes) {
+  if (state.recording) state.recording.push(new Uint8Array(bytes));
+  state.parser.push(bytes);
+}
+
+function onFrame(f) {
+  const now = performance.now();
+  state.lastFrameTime = now;
+  state.frames++;
+  state.fpsCount++;
+  if (now - state.fpsT0 > 1000) {
+    state.fps = state.fpsCount * 1000 / (now - state.fpsT0);
+    state.fpsCount = 0;
+    state.fpsT0 = now;
+  }
+  if (f.cols !== state.W || f.rows !== state.H) {
+    state.W = f.cols;
+    state.H = f.rows;
+    log('Frame size is now ' + f.cols + ' x ' + f.rows + ' pixels');
+    if (state.scanning) log('Frame size changed during a scan: the scan was reset', 'warn');
+    reconfigure();
+  }
+  const s = settings();
+  ensureLUT(s.unit);
+  ensureRayNorm(s);
+  const n = f.cols * f.rows;
+  const z = new Float32Array(n);
+  const lut = state.lut, px = f.pixels, rn = state.rayNorm;
+  for (let i = 0; i < n; i++) {
+    const d = lut[px[i]];
+    if (d <= 0) continue;
+    const dd = d * s.depthScale + s.depthOffset;
+    z[i] = s.radial ? dd / rn[i] : dd;
+  }
+  state.lastDepth = z;
+  drawPreview(z, s);
+  if (!state.scanning || $('showPoints').checked) updatePoints(z, s);
+  state.sensorInfo = 'sensor ' + f.sensorTemp + ' °C';
+  if (state.scanning && !state.paused) {
+    state.pendingFrame = { depth: new Float32Array(z), id: f.id };
+    pump();
+  }
+  updateHud();
+}
+
+function onTracked(m) {
+  if (m.status === 'ok') {
+    state.fused = m.frameCount;
+    state.tracking = 'ok';
+    state.trackInfo = m.info;
+  } else if (m.status === 'lost') {
+    state.tracking = 'lost';
+    state.trackInfo = m.info;
+  } else {
+    state.tracking = 'waiting';
+  }
+  if (m.R) {
+    const R = m.R, t = m.t;
+    sensorGroup.matrix.set(R[0], R[1], R[2], t[0], R[3], R[4], R[5], t[1], R[6], R[7], R[8], t[2], 0, 0, 0, 1);
+    sensorGroup.matrixWorldNeedsUpdate = true;
+  }
+  frustum.material.color.set(state.tracking === 'lost' ? '#FF5A5A' : '#4FD1C5');
+  updateHud();
+}
+
+function updateHud() {
+  const parts = [];
+  parts.push(state.source ? state.fps.toFixed(1) + ' fps' : 'not connected');
+  if (state.sensorInfo && state.source && state.source.kind !== 'sim') parts.push(state.sensorInfo);
+  if (state.scanning) {
+    parts.push(state.fused + ' frames fused');
+    if (state.tracking === 'ok' && state.trackInfo && state.trackInfo.validCount) {
+      parts.push('tracking ' + Math.round(100 * state.trackInfo.inliers / state.trackInfo.validCount) + '% match');
+    } else if (state.tracking === 'lost') {
+      parts.push('TRACKING LOST - move back slowly');
+    } else if (state.tracking === 'waiting') {
+      parts.push('waiting for depth between the near and far limits');
+    }
+  }
+  $('hud').textContent = parts.join('  ·  ');
+  $('hud').className = 'hud' + (state.scanning && state.tracking === 'lost' ? ' bad' : '');
+}
+
+// ---------------------------------------------------------------- preview
+
+function turbo(x) {
+  x = Math.max(0, Math.min(1, x));
+  const r = 0.13572138 + x * (4.6153926 + x * (-42.66032258 + x * (132.13108234 + x * (-152.94239396 + x * 59.28637943))));
+  const g = 0.09140261 + x * (2.19418839 + x * (4.84296658 + x * (-14.18503333 + x * (4.27729857 + x * 2.82956604))));
+  const b = 0.1066733 + x * (12.64194608 + x * (-60.58204836 + x * (110.36276771 + x * (-89.90310912 + x * 27.34824973))));
+  return [Math.max(0, Math.min(255, r * 255)), Math.max(0, Math.min(255, g * 255)), Math.max(0, Math.min(255, b * 255))];
+}
+
+const TURBO = [];
+for (let i = 0; i < 256; i++) TURBO.push(turbo(i / 255));
+
+function drawPreview(z, s) {
+  const cv = $('depthCanvas');
+  if (cv.width !== state.W || cv.height !== state.H) { cv.width = state.W; cv.height = state.H; }
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(state.W, state.H);
+  const lo = s.near, hi = s.far;
+  for (let i = 0; i < z.length; i++) {
+    const o = i * 4;
+    if (z[i] <= 0) { const e = theme.previewEmpty; img.data[o] = e[0]; img.data[o + 1] = e[1]; img.data[o + 2] = e[2]; img.data[o + 3] = 255; continue; }
+    const inRange = z[i] >= lo && z[i] <= hi;
+    const c = TURBO[Math.max(0, Math.min(255, Math.round(255 * (z[i] - lo) / (hi - lo))))];
+    // out-of-range pixels are faded towards the background colour
+    const k = inRange ? 1 : 0.25, e = theme.previewEmpty;
+    img.data[o] = c[0] * k + e[0] * (1 - k); img.data[o + 1] = c[1] * k + e[1] * (1 - k); img.data[o + 2] = c[2] * k + e[2] * (1 - k); img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// ---------------------------------------------------------------- 3D view
+
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 1, 50000);
+camera.up.set(0, 0, 1);
+camera.position.set(700, -900, 650);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 400, -100);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight('#FFFFFF', '#3A4048', 1.6));
+const sun = new THREE.DirectionalLight('#FFFFFF', 1.8);
+sun.position.set(600, -800, 1200);
+scene.add(sun);
+let grid = new THREE.GridHelper(1000, 20, '#3C4450', '#262C34');
+grid.rotation.x = Math.PI / 2;
+scene.add(grid);
+
+// Follow the device's light / dark setting for the background, grid and preview (the model keeps its colour).
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const theme = { previewEmpty: [20, 22, 28] };
+function applyTheme() {
+  scene.background = new THREE.Color(cssVar('--scene-bg') || '#14171C');
+  const next = new THREE.GridHelper(1000, 20, cssVar('--grid-major') || '#3C4450', cssVar('--grid-minor') || '#262C34');
+  next.rotation.copy(grid.rotation);
+  next.position.copy(grid.position);
+  scene.remove(grid);
+  grid.geometry.dispose();
+  grid.material.dispose();
+  grid = next;
+  scene.add(grid);
+  const c = new THREE.Color(cssVar('--preview-empty') || '#14161C');
+  theme.previewEmpty = [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)];
+  if (state.lastDepth) drawPreview(state.lastDepth, settings());
+}
+applyTheme();
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+if (darkQuery.addEventListener) darkQuery.addEventListener('change', applyTheme);
+else if (darkQuery.addListener) darkQuery.addListener(applyTheme);
+
+// camera-0 frame (x right, y down, z forward) -> model frame (Z up)
+const worldGroup = new THREE.Group();
+worldGroup.matrixAutoUpdate = false;
+worldGroup.matrix.set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
+scene.add(worldGroup);
+
+const meshMat = new THREE.MeshStandardMaterial({ color: '#C9CED6', roughness: 0.75, metalness: 0.0, side: THREE.DoubleSide });
+const liveMesh = new THREE.Mesh(new THREE.BufferGeometry(), meshMat);
+worldGroup.add(liveMesh);
+const finalMat = new THREE.MeshStandardMaterial({ color: '#D8DDE4', roughness: 0.6, metalness: 0.0, side: THREE.DoubleSide });
+const finalObj = new THREE.Mesh(new THREE.BufferGeometry(), finalMat);
+finalObj.visible = false;
+worldGroup.add(finalObj);
+
+const sensorGroup = new THREE.Group();
+sensorGroup.matrixAutoUpdate = false;
+worldGroup.add(sensorGroup);
+const pointsGeom = new THREE.BufferGeometry();
+const points = new THREE.Points(pointsGeom, new THREE.PointsMaterial({ size: 3, vertexColors: true, sizeAttenuation: false }));
+sensorGroup.add(points);
+const frustum = (() => {
+  const g = new THREE.BufferGeometry();
+  const d = 80, a = d * Math.tan(35 * Math.PI / 180), b = d * Math.tan(30 * Math.PI / 180);
+  const c = [[-a, -b, d], [a, -b, d], [a, b, d], [-a, b, d]];
+  const v = [];
+  for (const p of c) v.push(0, 0, 0, p[0], p[1], p[2]);
+  for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4]; v.push(p[0], p[1], p[2], q[0], q[1], q[2]); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#4FD1C5' }));
+})();
+sensorGroup.add(frustum);
+
+function setMesh(obj, positions, indices, normals) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  g.setIndex(new THREE.BufferAttribute(indices, 1));
+  if (normals) g.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  else g.computeVertexNormals();
+  obj.geometry.dispose();
+  obj.geometry = g;
+}
+
+function updatePoints(z, s) {
+  const k = scaledIntrinsics(s, state.W, state.H);
+  const pos = new Float32Array(z.length * 3), col = new Float32Array(z.length * 3);
+  let n = 0;
+  for (let v = 0; v < state.H; v++) {
+    for (let u = 0; u < state.W; u++) {
+      const i = v * state.W + u;
+      const d = z[i];
+      if (d < s.near || d > s.far) continue;
+      pos[n * 3] = (u - k.cx) / k.fx * d;
+      pos[n * 3 + 1] = (v - k.cy) / k.fy * d;
+      pos[n * 3 + 2] = d;
+      const c = TURBO[Math.round(255 * (d - s.near) / (s.far - s.near))];
+      col[n * 3] = c[0] / 255; col[n * 3 + 1] = c[1] / 255; col[n * 3 + 2] = c[2] / 255;
+      n++;
+    }
+  }
+  if (n && !state.scanning && !state.finalMesh) {
+    // keep the floor grid just under the live points (model frame: X = x, Y = z, Z = -y)
+    let maxY = -Infinity, sx = 0, sz = 0;
+    for (let i = 0; i < n; i++) { if (pos[i * 3 + 1] > maxY) maxY = pos[i * 3 + 1]; sx += pos[i * 3]; sz += pos[i * 3 + 2]; }
+    grid.position.set(sx / n, sz / n, -maxY - 5);
+  }
+  pointsGeom.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, n * 3), 3));
+  pointsGeom.setAttribute('color', new THREE.BufferAttribute(col.subarray(0, n * 3), 3));
+  pointsGeom.computeBoundingSphere();
+}
+
+function updateGrid(obj) {
+  obj.geometry.computeBoundingBox();
+  const bb = obj.geometry.boundingBox;
+  if (!bb || bb.isEmpty()) return;
+  // bbox in model frame: y_model = z, z_model = -y
+  grid.position.z = -bb.max.y;
+}
+
+function frameView(obj) {
+  obj.geometry.computeBoundingBox();
+  const bb = obj.geometry.boundingBox;
+  if (!bb || bb.isEmpty()) return;
+  const c = new THREE.Vector3((bb.min.x + bb.max.x) / 2, (bb.min.z + bb.max.z) / 2, -(bb.min.y + bb.max.y) / 2);
+  const size = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
+  controls.target.copy(c);
+  camera.position.set(c.x + size * 0.9, c.y - size * 1.2, c.z + size * 0.8);
+  grid.position.set(c.x, c.y, -bb.max.y);
+}
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(1, r.height);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+new ResizeObserver(resize).observe(canvas.parentElement);
+
+function animate() {
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+resize();
+animate();
+
+// ---------------------------------------------------------------- sources
+
+class SerialSource {
+  constructor() { this.kind = 'serial'; this.running = false; }
+
+  async open(showAll) {
+    const filters = showAll ? [] : [{ usbVendorId: 0x0403, usbProductId: 0x6010 }];
+    this.port = await navigator.serial.requestPort({ filters });
+    await this.port.open({ baudRate: 921600, bufferSize: 1 << 16 });
+    this.running = true;
+    this.loop();
+  }
+
+  async loop() {
+    while (this.running && this.port.readable) {
+      this.reader = this.port.readable.getReader();
+      try {
+        while (this.running) {
+          const { value, done } = await this.reader.read();
+          if (done) break;
+          if (value && value.length) onData(value);
+        }
+      } catch (err) {
+        if (this.running) log('Serial read error: ' + err.message, 'err');
+      } finally {
+        this.reader.releaseLock();
+      }
+    }
+    if (this.running) disconnect('Serial port closed');
+  }
+
+  async write(text) {
+    const w = this.port.writable.getWriter();
+    try { await w.write(enc.encode(text)); } finally { w.releaseLock(); }
+  }
+
+  async close() {
+    this.running = false;
+    try { if (this.reader) await this.reader.cancel(); } catch (e) { /* ignore */ }
+    try { await this.port.close(); } catch (e) { /* ignore */ }
+  }
+}
+
+// FTDI-compatible USB driver (the A010 enumerates as 0403:6010, an FT2232-style device).
+class FtdiSource {
+  constructor() { this.kind = 'usb'; this.running = false; }
+
+  async open(ifacePref) {
+    this.device = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x0403, productId: 0x6010 }, { vendorId: 0x0403 }] });
+    const d = this.device;
+    await d.open();
+    if (!d.configuration) await d.selectConfiguration(1);
+    const ifaces = d.configuration.interfaces;
+    log('USB device: ' + (d.productName || 'unknown') + ' (' + d.vendorId.toString(16).padStart(4, '0') + ':' + d.productId.toString(16).padStart(4, '0') + '), ' + ifaces.length + ' interface(s)');
+    const order = ifacePref === 'auto' ? ifaces.map((i) => i.interfaceNumber) : [parseInt(ifacePref, 10)];
+    this.candidates = order;
+    await this.claim(order[0]);
+  }
+
+  async claim(num) {
+    const d = this.device;
+    if (this.iface !== undefined) {
+      try { await d.releaseInterface(this.iface); } catch (e) { /* ignore */ }
+    }
+    const itf = d.configuration.interfaces.find((i) => i.interfaceNumber === num);
+    if (!itf) throw new Error('USB interface ' + num + ' not found');
+    await d.claimInterface(num);
+    const alt = itf.alternate;
+    const epIn = alt.endpoints.find((e) => e.direction === 'in' && e.type === 'bulk');
+    const epOut = alt.endpoints.find((e) => e.direction === 'out' && e.type === 'bulk');
+    if (!epIn || !epOut) throw new Error('No bulk endpoints on interface ' + num);
+    this.iface = num;
+    this.epIn = epIn.endpointNumber;
+    this.epOut = epOut.endpointNumber;
+    this.maxPacket = epIn.packetSize || 64;
+    this.port = num + 1; // FTDI port index: A = 1, B = 2
+    const ctrl = (request, value, index) => d.controlTransferOut({ requestType: 'vendor', recipient: 'device', request, value, index: index === undefined ? this.port : index });
+    await ctrl(0, 0); // reset
+    await ctrl(0, 1); // purge RX
+    await ctrl(0, 2); // purge TX
+    await ctrl(9, 2); // latency timer 2 ms
+    await ctrl(4, 8); // 8 data bits, no parity, 1 stop bit
+    await ctrl(2, 0); // no flow control
+    await ctrl(3, 0x8003); // ~921600 baud on a 3 MHz base clock
+    await ctrl(1, 0x0303); // DTR and RTS on
+    log('Claimed USB interface ' + num + ' (packet size ' + this.maxPacket + ' bytes)');
+    if (!this.running) {
+      this.running = true;
+      this.loop();
+    }
+  }
+
+  async tryNextInterface() {
+    const i = this.candidates.indexOf(this.iface);
+    if (i < 0 || i + 1 >= this.candidates.length) return false;
+    log('No frames on interface ' + this.iface + ', trying interface ' + this.candidates[i + 1], 'warn');
+    await this.claim(this.candidates[i + 1]);
+    return true;
+  }
+
+  async loop() {
+    const mp = () => this.maxPacket;
+    while (this.running) {
+      let r;
+      try {
+        r = await this.device.transferIn(this.epIn, 16384);
+      } catch (err) {
+        if (!this.running) break;
+        if (/interface/i.test(err.message)) { await sleep(50); continue; }
+        log('USB read error: ' + err.message, 'err');
+        disconnect('USB read failed');
+        break;
+      }
+      if (r.status === 'stall') {
+        try { await this.device.clearHalt('in', this.epIn); } catch (e) { /* ignore */ }
+        continue;
+      }
+      if (!r.data || r.data.byteLength <= 2) continue;
+      const u8 = new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength);
+      const m = mp();
+      for (let o = 0; o < u8.length; o += m) {
+        const end = Math.min(o + m, u8.length);
+        if (end - o > 2) onData(u8.slice(o + 2, end));
+      }
+    }
+  }
+
+  async write(text) {
+    await this.device.transferOut(this.epOut, enc.encode(text));
+  }
+
+  async close() {
+    this.running = false;
+    try { await this.device.releaseInterface(this.iface); } catch (e) { /* ignore */ }
+    try { await this.device.close(); } catch (e) { /* ignore */ }
+  }
+}
+
+class SimSource {
+  constructor() { this.kind = 'sim'; this.running = false; }
+
+  async open() {
+    const s = settings();
+    this.sim = new A010.Simulator({ W: 100, H: 100, fx: s.fx, fy: s.fy, cx: s.cx, cy: s.cy, unit: s.unit, framesPerRev: 480 });
+    this.running = true;
+    this.loop();
+  }
+
+  async loop() {
+    while (this.running) {
+      const t0 = performance.now();
+      this.sim.unit = settings().unit;
+      onData(this.sim.nextPacket());
+      const wait = 1000 / settings().fps - (performance.now() - t0);
+      await sleep(Math.max(5, wait));
+    }
+  }
+
+  async write(text) {
+    const m = /^AT\+UNIT=(\d+)/.exec(text);
+    if (m) this.sim.unit = parseInt(m[1], 10);
+  }
+
+  async close() { this.running = false; }
+}
+
+class ReplaySource {
+  constructor(bytes, name) { this.kind = 'replay'; this.bytes = bytes; this.name = name; this.running = false; }
+
+  async open() {
+    this.running = true;
+    this.loop();
+  }
+
+  async loop() {
+    const chunk = 10026;
+    let o = 0;
+    while (this.running) {
+      if (o >= this.bytes.length) {
+        log('Recording finished');
+        disconnect('End of recording');
+        break;
+      }
+      onData(this.bytes.subarray(o, Math.min(o + chunk, this.bytes.length)));
+      o += chunk;
+      await sleep(1000 / settings().fps);
+    }
+  }
+
+  async write() { /* nothing to send to a recording */ }
+
+  async close() { this.running = false; }
+}
+
+async function connect(kind) {
+  if (state.source) await disconnect();
+  state.parser = new A010.FrameParser(onFrame);
+  state.parser.onText = (t) => log('Sensor: ' + t);
+  let src;
+  try {
+    if (kind === 'usb') {
+      if (!navigator.usb) throw new Error('This browser has no WebUSB. Use Chrome on Android, or the Serial button on a computer.');
+      src = new FtdiSource();
+      await src.open(settings().iface);
+    } else if (kind === 'serial') {
+      if (!navigator.serial) throw new Error('This browser has no Web Serial. On Android use the USB button; on a computer use Chrome or Edge.');
+      src = new SerialSource();
+      await src.open($('showAllPorts').checked);
+    } else if (kind === 'sim') {
+      src = new SimSource();
+      await src.open();
+    } else if (kind === 'replay') {
+      const file = $('replayFile').files[0];
+      if (!file) return;
+      src = new ReplaySource(new Uint8Array(await file.arrayBuffer()), file.name);
+      await src.open();
+    }
+  } catch (err) {
+    if (err && err.name === 'NotFoundError') { log('No device selected'); return; }
+    let msg = err && err.message ? err.message : String(err);
+    if (kind === 'usb' && /claim|access|busy|SecurityError/i.test(msg + (err && err.name))) {
+      msg += ' - on a computer the operating system driver owns the device, so use the Serial button instead.';
+    }
+    log('Could not connect: ' + msg, 'err');
+    setStatus('Not connected', 'bad');
+    return;
+  }
+  state.source = src;
+  state.frames = 0;
+  state.lastFrameTime = performance.now();
+  setStatus({ usb: 'USB connected', serial: 'Serial connected', sim: 'Simulator', replay: 'Replaying ' + (src.name || '') }[kind], 'good');
+  log({ usb: 'Connected over USB', serial: 'Connected over serial', sim: 'Simulator running: a mug, ball and box on a table, orbited by a virtual sensor', replay: 'Replaying recording' }[kind]);
+  updateButtons();
+  if (kind === 'usb' || kind === 'serial') {
+    await sendInit();
+    startKeepalive();
+  }
+  startWatchdog();
+}
+
+async function disconnect(reason) {
+  const src = state.source;
+  state.source = null;
+  clearInterval(state.watchdog);
+  clearInterval(state.keepalive);
+  if (src) {
+    try { await src.close(); } catch (e) { /* ignore */ }
+    log(reason || 'Disconnected');
+  }
+  setStatus('Not connected', '');
+  state.fps = 0;
+  updateButtons();
+  updateHud();
+}
+
+async function sendCmd(cmd) {
+  if (!state.source) { log('Not connected', 'warn'); return; }
+  try {
+    await state.source.write(cmd + '\r');
+    log('Sent ' + cmd);
+  } catch (err) {
+    log('Send failed: ' + err.message, 'err');
+  }
+}
+
+async function sendInit(withIsp) {
+  const s = settings();
+  const cmds = [];
+  if (withIsp) cmds.push('AT+ISP=1');
+  cmds.push('AT+DISP=' + (s.lcd ? 3 : 2), 'AT+BINN=' + s.binn, 'AT+UNIT=' + s.unit, 'AT+FPS=' + s.fps);
+  for (const c of cmds) {
+    await sendCmd(c);
+    await sleep(c === 'AT+ISP=1' ? 1500 : 150);
+  }
+}
+
+function startKeepalive() {
+  clearInterval(state.keepalive);
+  state.keepalive = setInterval(() => {
+    if (state.source && settings().keepalive) state.source.write('AT+ISP?\r').catch(() => {});
+  }, 1000);
+}
+
+function startWatchdog() {
+  clearInterval(state.watchdog);
+  let attempts = 0;
+  state.watchdog = setInterval(async () => {
+    if (!state.source) return;
+    if (performance.now() - state.lastFrameTime < 3500) { attempts = 0; return; }
+    state.lastFrameTime = performance.now();
+    attempts++;
+    if (state.source.kind === 'usb' && state.frames === 0 && attempts === 2 && await state.source.tryNextInterface()) {
+      await sendInit(true);
+      return;
+    }
+    if (state.source.kind === 'usb' || state.source.kind === 'serial') {
+      log('No frames for a few seconds; re-sending the start-up commands', 'warn');
+      await sendInit(attempts > 1);
+    }
+  }, 1000);
+}
+
+// ---------------------------------------------------------------- scanning
+
+function startScan() {
+  if (!state.source) { log('Connect the sensor (or start the simulator) first', 'warn'); return; }
+  state.scanning = true;
+  state.paused = false;
+  state.finalMesh = null;
+  state.decimated.clear();
+  state.fused = 0;
+  state.tracking = 'waiting';
+  finalObj.visible = false;
+  liveMesh.visible = true;
+  sensorGroup.visible = true;
+  points.visible = $('showPoints').checked;
+  setMesh(liveMesh, new Float32Array(0), new Uint32Array(0), null);
+  sensorGroup.matrix.identity();
+  state.configured = false;
+  pump();
+  log('Scan started (' + ($('mode').value === 'fuse' ? 'move slowly around the object' : 'hold the sensor still') + ')');
+  updateButtons();
+  updateResult();
+}
+
+function pauseScan() {
+  state.paused = !state.paused;
+  log(state.paused ? 'Paused' : 'Resumed');
+  updateButtons();
+}
+
+function finishScan() {
+  state.scanning = false;
+  state.paused = false;
+  state.pendingFrame = null;
+  requestFinal();
+  updateButtons();
+}
+
+function requestFinal() {
+  const s = settings();
+  state.pendingFinal = { minWeight: 2, removeSmall: s.removeSmall, smooth: s.smooth, fillHoles: s.fillHoles };
+  state.decimated.clear();
+  $('resultStats').textContent = 'Building the final mesh…';
+  pump();
+}
+
+function resetScan() {
+  state.scanning = false;
+  state.paused = false;
+  state.finalMesh = null;
+  state.decimated.clear();
+  state.pendingFrame = null;
+  state.configured = false;
+  setMesh(liveMesh, new Float32Array(0), new Uint32Array(0), null);
+  finalObj.visible = false;
+  liveMesh.visible = true;
+  sensorGroup.visible = true;
+  points.visible = true;
+  sensorGroup.matrix.identity();
+  state.fused = 0;
+  pump();
+  log('Scan cleared');
+  updateButtons();
+  updateResult();
+}
+
+function onFinalMesh(m) {
+  if (!m.indices.length) {
+    $('resultStats').textContent = 'No surface yet. Scan for longer, or check the near and far limits.';
+    log('The final mesh is empty', 'warn');
+    return;
+  }
+  state.finalMesh = { positions: m.positions, indices: m.indices, normals: m.normals, boundary: m.boundary, nonManifold: m.nonManifold };
+  setMesh(finalObj, m.positions, m.indices, m.normals);
+  finalObj.visible = true;
+  liveMesh.visible = false;
+  sensorGroup.visible = false;
+  frameView(finalObj);
+  log('Final mesh: ' + (m.indices.length / 3).toLocaleString() + ' triangles in ' + Math.round(m.ms) + ' ms');
+  updateResult();
+  updateButtons();
+}
+
+function updateResult() {
+  const fm = state.finalMesh;
+  if (!fm) {
+    if (!state.scanning) $('resultStats').textContent = 'No scan yet.';
+    else $('resultStats').textContent = 'Scanning…';
+    return;
+  }
+  const b = Exporters.bbox(fm.positions);
+  // model frame: X = x, Y = z, Z = -y
+  const sx = b.max[0] - b.min[0], sy = b.max[2] - b.min[2], sz = b.max[1] - b.min[1];
+  $('resultStats').innerHTML = '<b>' + (fm.indices.length / 3).toLocaleString() + '</b> triangles, <b>' + (fm.positions.length / 3).toLocaleString() + '</b> vertices<br>' +
+    'Size: <b>' + sx.toFixed(0) + ' × ' + sy.toFixed(0) + ' × ' + sz.toFixed(0) + ' mm</b> (X × Y × Z)<br>' +
+    (fm.boundary === 0 && !fm.nonManifold ? 'Watertight: <b>yes</b> (ready to print or convert to a solid)'
+      : 'Watertight: <b>no</b> (' + (fm.boundary ? fm.boundary + ' open edges' : '') + (fm.boundary && fm.nonManifold ? ', ' : '') + (fm.nonManifold ? fm.nonManifold + ' over-shared edges' : '') + (fm.boundary ? '; set Fill holes to All for printing' : '') + ')');
+}
+
+function updateButtons() {
+  const conn = !!state.source;
+  $('btnDisconnect').disabled = !conn;
+  $('btnStart').disabled = !conn || state.scanning;
+  $('btnPause').disabled = !state.scanning;
+  $('btnPause').textContent = state.paused ? 'Resume' : 'Pause';
+  $('btnFinish').disabled = !state.scanning;
+  $('btnRebuild').disabled = state.scanning || state.fused === 0;
+  const has = !!state.finalMesh;
+  document.querySelectorAll('.fmtbtn, #btnZip').forEach((b) => { b.disabled = !has; });
+  $('btnRec').textContent = state.recording ? 'Stop and save recording' : 'Record raw sensor data';
+}
+
+// ---------------------------------------------------------------- export
+
+function decimateInWorker(mesh, target) {
+  return new Promise((resolve) => {
+    const reqId = ++state.reqId;
+    state.decimateWaiters.set(reqId, resolve);
+    state.pendingDecimate.push({ type: 'decimate', reqId, target, positions: new Float32Array(mesh.positions), indices: new Uint32Array(mesh.indices) });
+    pump();
+  });
+}
+
+async function meshFor(fmt, s) {
+  let target = s.allTarget > 0 ? s.allTarget : 0;
+  if (fmt.heavy) target = target > 0 ? Math.min(target, s.heavyTarget) : s.heavyTarget;
+  let m = state.finalMesh;
+  if (target > 0 && m.indices.length / 3 > target) {
+    if (!state.decimated.has(target)) {
+      log('Simplifying to ' + target.toLocaleString() + ' triangles for ' + fmt.label + '…');
+      state.decimated.set(target, await decimateInWorker(m, target));
+    }
+    m = state.decimated.get(target);
+  }
+  // camera-0 frame -> model frame (X = x, Y = z, Z = -y), optionally sat on the origin
+  const p = m.positions, n = m.normals;
+  const q = new Float32Array(p.length), qn = new Float32Array(p.length);
+  for (let i = 0; i < p.length; i += 3) {
+    q[i] = p[i]; q[i + 1] = p[i + 2]; q[i + 2] = -p[i + 1];
+    qn[i] = n[i]; qn[i + 1] = n[i + 2]; qn[i + 2] = -n[i + 1];
+  }
+  if (s.place) {
+    const b = Exporters.bbox(q);
+    const cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2, cz = b.min[2];
+    for (let i = 0; i < q.length; i += 3) { q[i] -= cx; q[i + 1] -= cy; q[i + 2] -= cz; }
+  }
+  return { positions: q, indices: m.indices, normals: qn };
+}
+
+async function buildFile(fmt, s) {
+  const mesh = await meshFor(fmt, s);
+  const data = await fmt.fn(mesh, s.baseName);
+  return { name: s.baseName + (fmt.suffix || '') + '.' + fmt.ext, data, mime: fmt.mime };
+}
+
+async function deliver(file) {
+  const blob = new Blob([file.data], { type: file.mime || 'application/octet-stream' });
+  const s = settings();
+  if (s.share && navigator.canShare) {
+    const f = new File([blob], file.name, { type: blob.type });
+    if (navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f], title: file.name }); return; } catch (err) {
+        if (err.name === 'AbortError') return;
+        log('Share failed (' + err.message + '), downloading instead', 'warn');
+      }
+    }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+
+async function exportFormat(id) {
+  if (!state.finalMesh) return;
+  const fmt = Exporters.FORMATS.find((f) => f.id === id);
+  const s = settings();
+  try {
+    const t0 = performance.now();
+    const file = await buildFile(fmt, s);
+    log('Saved ' + file.name + ' (' + fmtSize(file.data.length) + ', ' + Math.round(performance.now() - t0) + ' ms)');
+    await deliver(file);
+  } catch (err) {
+    log('Export failed: ' + err.message, 'err');
+    console.error(err);
+  }
+}
+
+async function exportZip() {
+  if (!state.finalMesh) return;
+  const s = settings();
+  const chosen = Array.from(document.querySelectorAll('.fmtcheck:checked')).map((c) => c.value);
+  if (!chosen.length) { log('Tick at least one format for the ZIP', 'warn'); return; }
+  try {
+    const files = [];
+    for (const id of chosen) {
+      const fmt = Exporters.FORMATS.find((f) => f.id === id);
+      const f = await buildFile(fmt, s);
+      files.push({ name: f.name, data: f.data });
+    }
+    files.push({ name: 'README.txt', data: enc.encode(readmeText(s)) });
+    const zip = await Exporters.makeZip(files, true);
+    log('Built ZIP with ' + files.length + ' files (' + fmtSize(zip.length) + ')');
+    await deliver({ name: s.baseName + '-all-formats.zip', data: zip, mime: 'application/zip' });
+  } catch (err) {
+    log('ZIP export failed: ' + err.message, 'err');
+    console.error(err);
+  }
+}
+
+function readmeText(s) {
+  return [
+    'A010 Scanner export',
+    '',
+    'Mesh files are in millimetres with Z up. Point clouds (E57, LAS, PTS, XYZ, PLY points) are in metres.',
+    s.place ? 'The model has been centred on X/Y with its base at Z = 0.' : 'Coordinates are relative to the sensor position at the start of the scan.',
+    '',
+    'Bambu Studio: 3MF, STL, OBJ, AMF or STEP.',
+    'Autodesk Fusion: STL, OBJ or 3MF insert as mesh bodies (Insert > Insert Mesh); STEP and FBX upload through the Data Panel.',
+    'AutoCAD: DXF (OPEN, or INSERT/DXFIN), STEP or FBX (IMPORT). Point clouds: convert E57/LAS/PTS/XYZ in ReCap, then POINTCLOUDATTACH.',
+    'Dalux: IFC for the 3D model, DXF for drawings, E57/LAS/PLY/PTS/XYZ as point clouds.',
+    ''
+  ].join('\r\n');
+}
+
+function fmtSize(n) {
+  return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+}
+
+function buildFormatList() {
+  const groups = [
+    { title: 'Bambu Studio (3D printing)', ids: ['3mf', 'stl', 'obj', 'amf', 'step'] },
+    { title: 'Autodesk Fusion', ids: ['stl', 'obj', '3mf', 'step', 'fbx'] },
+    { title: 'AutoCAD', ids: ['dxf', 'dxf3d', 'step', 'fbx', '3ds'] },
+    { title: 'AutoCAD point clouds (convert in ReCap first)', ids: ['e57', 'las', 'pts', 'xyz'] },
+    { title: 'Dalux', ids: ['ifc', 'dxf', 'e57', 'las', 'plyp', 'pts', 'xyz'] },
+    { title: 'Other', ids: ['stla', 'ply', 'glb'] }
+  ];
+  const host = $('formats');
+  for (const g of groups) {
+    const h = document.createElement('div');
+    h.className = 'fmtgroup';
+    h.textContent = g.title;
+    host.appendChild(h);
+    const row = document.createElement('div');
+    row.className = 'fmtrow';
+    for (const id of g.ids) {
+      const f = Exporters.FORMATS.find((x) => x.id === id);
+      const b = document.createElement('button');
+      b.className = 'fmtbtn';
+      b.textContent = f.label;
+      b.title = 'Download .' + f.ext + (f.heavy ? ' (simplified to the CAD triangle limit)' : '');
+      b.disabled = true;
+      b.addEventListener('click', () => exportFormat(id));
+      row.appendChild(b);
+    }
+    host.appendChild(row);
+  }
+  const zipHost = $('zipFormats');
+  for (const f of Exporters.FORMATS) {
+    const l = document.createElement('label');
+    l.className = 'chk';
+    const c = document.createElement('input');
+    c.type = 'checkbox';
+    c.className = 'fmtcheck';
+    c.value = f.id;
+    c.checked = f.id !== 'stla';
+    l.appendChild(c);
+    l.appendChild(document.createTextNode(' ' + f.label));
+    zipHost.appendChild(l);
+  }
+}
+
+// ---------------------------------------------------------------- recording
+
+function toggleRecording() {
+  if (!state.recording) {
+    state.recording = [];
+    log('Recording raw sensor data');
+  } else {
+    const parts = state.recording;
+    state.recording = null;
+    let n = 0;
+    for (const p of parts) n += p.length;
+    const out = new Uint8Array(n);
+    let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
+    deliver({ name: 'a010-recording-' + stamp + '.bin', data: out, mime: 'application/octet-stream' });
+    log('Saved recording (' + fmtSize(n) + ')');
+  }
+  updateButtons();
+}
+
+// ---------------------------------------------------------------- wiring
+
+function bind() {
+  $('btnUsb').addEventListener('click', () => connect('usb'));
+  $('btnSerial').addEventListener('click', () => connect('serial'));
+  $('btnSim').addEventListener('click', () => connect('sim'));
+  $('btnReplay').addEventListener('click', () => $('replayFile').click());
+  $('replayFile').addEventListener('change', () => connect('replay'));
+  $('btnDisconnect').addEventListener('click', () => disconnect());
+  $('btnApply').addEventListener('click', () => sendInit());
+  $('btnSendRaw').addEventListener('click', () => { const c = $('rawCmd').value.trim(); if (c) sendCmd(c); });
+  $('rawCmd').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnSendRaw').click(); });
+  $('btnStart').addEventListener('click', startScan);
+  $('btnPause').addEventListener('click', pauseScan);
+  $('btnFinish').addEventListener('click', finishScan);
+  $('btnReset').addEventListener('click', resetScan);
+  $('btnRebuild').addEventListener('click', requestFinal);
+  $('btnZip').addEventListener('click', exportZip);
+  $('btnRec').addEventListener('click', toggleRecording);
+  $('btnIntrReset').addEventListener('click', () => {
+    $('fx').value = DEFAULT_INTR.fx.toFixed(2); $('fy').value = DEFAULT_INTR.fy.toFixed(2);
+    $('cx').value = DEFAULT_INTR.cx; $('cy').value = DEFAULT_INTR.cy;
+    $('depthScale').value = 1; $('depthOffset').value = 0; $('radial').checked = false;
+  });
+  for (const id of ['near', 'far']) {
+    $(id).addEventListener('change', () => {
+      if (state.configured) worker.postMessage({ type: 'updateCfg', cfg: { near: num('near', 150), far: num('far', 700) } });
+    });
+  }
+  for (const id of ['volSize', 'volRes', 'mode']) {
+    $(id).addEventListener('change', () => {
+      if (state.scanning) log('Volume and mode changes apply to the next scan', 'warn');
+      else state.configured = false;
+    });
+  }
+  $('unit').addEventListener('change', () => { if (state.source) sendCmd('AT+UNIT=' + $('unit').value); });
+  $('btnViewReset').addEventListener('click', () => frameView(finalObj.visible ? finalObj : liveMesh));
+  $('showPoints').addEventListener('change', () => { points.visible = $('showPoints').checked || !state.scanning; });
+  if (navigator.usb) {
+    navigator.usb.addEventListener('disconnect', (e) => {
+      if (state.source && state.source.kind === 'usb' && e.device === state.source.device) disconnect('Sensor unplugged');
+    });
+  }
+  const hints = [];
+  if (!navigator.usb && !navigator.serial) hints.push('This browser cannot talk to USB devices. Use Chrome on Android, or Chrome/Edge on a computer.');
+  if (!window.isSecureContext) hints.push('This page must be opened over https:// (or localhost) for USB access.');
+  $('envHint').textContent = hints.join(' ');
+  $('envHint').hidden = !hints.length;
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  $(isAndroid ? 'btnUsb' : 'btnSerial').classList.add('primary');
+}
+
+$('fx').value = DEFAULT_INTR.fx.toFixed(2);
+$('fy').value = DEFAULT_INTR.fy.toFixed(2);
+buildFormatList();
+bind();
+updateButtons();
+updateResult();
+updateHud();
+pump();
+log('Ready. Plug in the A010 and press ' + (/Android/i.test(navigator.userAgent) ? 'Connect over USB' : 'Connect over serial') + ', or try the simulator.');
+// Offline support when hosted (GitHub Pages or any https host). Silently skipped elsewhere.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker not registered', err));
+}
+window.__a010 = { state, connect, startScan, finishScan, exportFormat, exportZip, settings };
+
+</script>
+</body>
+</html>
