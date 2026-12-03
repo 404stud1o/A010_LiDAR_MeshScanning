@@ -279,7 +279,7 @@
     <details open>
       <summary>3. Result</summary>
       <div class="sec">
-        <div id="resultStats">No scan yet.</div>
+        <div id="resultStats">Mesh Not Available</div>
         <div class="grid2">
           <label class="f">Smoothing Passes<input id="smooth" type="number" min="0" max="15" value="3"></label>
           <label class="f">Fill Holes
@@ -3632,7 +3632,7 @@ function onFinalMesh(m) {
 function updateResult() {
   const fm = state.finalMesh;
   if (!fm) {
-    if (!state.scanning) $('resultStats').textContent = 'No scan yet.';
+    if (!state.scanning) $('resultStats').textContent = 'Mesh Not Available';
     else $('resultStats').textContent = 'Scanning…';
     return;
   }
