@@ -3663,8 +3663,8 @@ function updateResult() {
   const sx = b.max[0] - b.min[0], sy = b.max[2] - b.min[2], sz = b.max[1] - b.min[1];
   $('resultStats').innerHTML = '<b>' + (fm.indices.length / 3).toLocaleString() + '</b> triangles, <b>' + (fm.positions.length / 3).toLocaleString() + '</b> vertices<br>' +
     'Size: <b>' + sx.toFixed(0) + ' × ' + sy.toFixed(0) + ' × ' + sz.toFixed(0) + ' mm</b> (X × Y × Z)<br>' +
-    (fm.boundary === 0 && !fm.nonManifold ? 'Watertight: <b>yes</b> (ready to print or convert to a solid)'
-      : 'Watertight: <b>no</b> (' + (fm.boundary ? fm.boundary + ' open edges' : '') + (fm.boundary && fm.nonManifold ? ', ' : '') + (fm.nonManifold ? fm.nonManifold + ' over-shared edges' : '') + (fm.boundary ? '; set Fill Holes to All for printing' : '') + ')');
+    (fm.boundary === 0 && !fm.nonManifold ? 'Watertight: <b>Yes</b> (ready to print or convert to a solid)'
+      : 'Watertight: <b>No</b> (' + (fm.boundary ? fm.boundary + ' open edges' : '') + (fm.boundary && fm.nonManifold ? ', ' : '') + (fm.nonManifold ? fm.nonManifold + ' over-shared edges' : '') + (fm.boundary ? '; set Fill Holes to All for printing' : '') + ')');
 }
 
 function updateButtons() {
