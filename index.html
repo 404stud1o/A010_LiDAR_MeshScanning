@@ -323,10 +323,11 @@
     </details>
 
     <details>
-      <summary>Recording and Log</summary>
+      <summary>Recording &amp; Log</summary>
       <div class="sec">
         <div class="row"><button id="btnRec">Record Raw Sensor Data</button></div>
         <p class="hint">Recordings can be replayed later with 'Replay a Recording', which is handy for testing settings without the sensor.</p>
+        <div class="row"><button id="btnClearLog">Clear Log History</button></div>
         <div id="log"></div>
       </div>
     </details>
@@ -3859,6 +3860,7 @@ function bind() {
   $('btnRebuild').addEventListener('click', requestFinal);
   $('btnZip').addEventListener('click', exportZip);
   $('btnRec').addEventListener('click', toggleRecording);
+  $('btnClearLog').addEventListener('click', () => { $('log').replaceChildren(); log('Log cleared'); });
   $('btnIntrReset').addEventListener('click', () => {
     // ---------------------------------------------------------------- resizable side panel (desktop)
 
