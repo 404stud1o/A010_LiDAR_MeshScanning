@@ -1,5 +1,5 @@
 // A010 LiDAR Mesh Scanner service worker: network first, cached copy when offline.
-const CACHE = 'a010-scanner-20261203053011';
+const CACHE = 'a010-scanner-20261203053318';
 const SHELL = [
   './',
   './index.html',

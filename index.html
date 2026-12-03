@@ -307,7 +307,7 @@
       <summary>4. Export</summary>
       <div class="sec">
         <div class="grid2">
-          <label class="f">File Name<input id="fileName" type="text" value="scan"></label>
+          <label class="f">File Name<input id="fileName" type="text" value="a010-meshscan" spellcheck="false" autocomplete="off"></label>
           <label class="f">STEP / IFC Triangle Limit<input id="heavyTarget" type="number" value="10000" step="1000" min="500"></label>
           <label class="f">Simplify Every Export to (0 = Full Detail)<input id="allTarget" type="number" value="0" step="5000" min="0"></label>
         </div>
@@ -2873,8 +2873,16 @@ function settings() {
     heavyTarget: parseInt($('heavyTarget').value, 10) || 10000,
     allTarget: parseInt($('allTarget').value, 10) || 0,
     share: $('useShare').checked,
-    baseName: ($('fileName').value || 'scan').replace(/[^A-Za-z0-9 _.-]/g, '').trim() || 'scan'
+    baseName: ($('fileName').value || defaultFileName()).replace(/[^A-Za-z0-9 _.-]/g, '').trim() || defaultFileName()
   };
+}
+
+// Default export name: a010-meshscan-YYYYMMDD-HHMMSS (local time). Refreshed when a scan finishes unless the user typed their own.
+let fileNameEdited = false;
+function defaultFileName(d) {
+  d = d || new Date();
+  const z = (n) => String(n).padStart(2, '0');
+  return 'a010-meshscan-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds());
 }
 
 function scaledIntrinsics(s, W, H) {
@@ -3632,6 +3640,7 @@ function onFinalMesh(m) {
     return;
   }
   state.finalMesh = { positions: m.positions, indices: m.indices, normals: m.normals, boundary: m.boundary, nonManifold: m.nonManifold };
+  if (!fileNameEdited) $('fileName').value = defaultFileName();
   setMesh(finalObj, m.positions, m.indices, m.normals);
   finalObj.visible = true;
   liveMesh.visible = false;
@@ -3764,7 +3773,7 @@ async function exportZip() {
     files.push({ name: 'README.txt', data: enc.encode(readmeText(s)) });
     const zip = await Exporters.makeZip(files, true);
     log('Built ZIP with ' + files.length + ' files (' + fmtSize(zip.length) + ')');
-    await deliver({ name: s.baseName + '-all-formats.zip', data: zip, mime: 'application/zip' });
+    await deliver({ name: s.baseName + '.zip', data: zip, mime: 'application/zip' });
   } catch (err) {
     log('ZIP export failed: ' + err.message, 'err');
     console.error(err);
@@ -3970,6 +3979,8 @@ function setupResizer() {
 setupResizer();
 $('fx').value = DEFAULT_INTR.fx.toFixed(2);
 $('fy').value = DEFAULT_INTR.fy.toFixed(2);
+$('fileName').value = defaultFileName();
+$('fileName').addEventListener('input', () => { fileNameEdited = $('fileName').value.trim() !== ''; });
 buildFormatList();
 bind();
 updateButtons();
