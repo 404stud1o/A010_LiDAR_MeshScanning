@@ -129,7 +129,7 @@
 <body>
 <header>
   <h1>A010 Scanner</h1>
-  <span class="sub">MaixSense A010 depth camera → 3D mesh</span>
+  <span class="sub">MaixSense A010 Depth Camera → 3D Mesh</span>
   <span id="connStatus" class="pill">Not connected</span>
 </header>
 <main>
@@ -140,25 +140,25 @@
         <p id="envHint" class="warnbox" hidden></p>
         <div class="row">
           <button id="btnUsb">Connect over USB</button>
-          <button id="btnSerial">Connect over serial</button>
+          <button id="btnSerial">Connect over Serial</button>
         </div>
         <p class="hint">Android phone (USB-C OTG): use <b>USB</b>. Windows, macOS or Linux in Chrome or Edge: use <b>serial</b>.</p>
         <div class="row">
-          <button id="btnSim">Start simulator</button>
+          <button id="btnSim">Start Simulator</button>
           <input type="file" id="replayFile" accept=".bin,application/octet-stream" hidden>
-          <button id="btnReplay" type="button">Replay a recording</button>
+          <button id="btnReplay" type="button">Replay a Recording</button>
           <button id="btnDisconnect">Disconnect</button>
         </div>
       </div>
     </details>
 
     <details>
-      <summary>Sensor settings</summary>
+      <summary>Sensor Settings</summary>
       <div class="sec">
         <div class="grid2">
-          <label class="f">Depth step (AT+UNIT)
+          <label class="f">Depth Step (AT+UNIT)
             <select id="unit">
-              <option value="0">Auto (non-linear, to 2.5 m)</option>
+              <option value="0">Auto (Non-Linear, to 2.5 m)</option>
               <option value="1">1 mm (to 0.25 m)</option>
               <option value="2" selected>2 mm (to 0.5 m)</option>
               <option value="3">3 mm (to 0.76 m)</option>
@@ -176,24 +176,24 @@
               <option value="4">25 × 25</option>
             </select>
           </label>
-          <label class="f">Frame rate (1 to 19)
+          <label class="f">Frame Rate (1 to 19)
             <input id="fps" type="number" min="1" max="19" value="15">
           </label>
-          <label class="f">USB interface
+          <label class="f">USB Interface
             <select id="iface">
               <option value="auto" selected>Automatic</option>
-              <option value="0">0 (port A)</option>
-              <option value="1">1 (port B)</option>
+              <option value="0">0 (Port A)</option>
+              <option value="1">1 (Port B)</option>
             </select>
           </label>
         </div>
-        <label class="chk"><input type="checkbox" id="lcd"> Keep the sensor's own screen on (slower)</label>
-        <label class="chk"><input type="checkbox" id="keepalive" checked> Keep-alive pings (stops the USB stream stalling)</label>
-        <label class="chk"><input type="checkbox" id="showAllPorts"> Serial: list every port, not just the A010</label>
-        <div class="row"><button id="btnApply">Send settings to sensor</button></div>
+        <label class="chk"><input type="checkbox" id="lcd"> Keep the Sensor's Own Screen On (Slower)</label>
+        <label class="chk"><input type="checkbox" id="keepalive" checked> Keep-Alive Pings (Stops the USB Stream Stalling)</label>
+        <label class="chk"><input type="checkbox" id="showAllPorts"> Serial: List Every Port, Not Just the A010</label>
+        <div class="row"><button id="btnApply">Send Settings to Sensor</button></div>
         <p class="hint">A smaller depth step gives finer depth but a shorter maximum range. 2 mm suits objects within 0.5 m.</p>
         <div class="row" style="flex-wrap: nowrap">
-          <input id="rawCmd" type="text" placeholder="AT command, e.g. AT+FPS?">
+          <input id="rawCmd" type="text" placeholder="AT Command, e.g. AT+FPS?">
           <button id="btnSendRaw">Send</button>
         </div>
       </div>
@@ -204,16 +204,16 @@
       <div class="sec">
         <p class="hint">Lens values for the full 100 × 100 image. The defaults come from the 70° × 60° field of view; they are scaled automatically for 50 × 50 and 25 × 25.</p>
         <div class="grid2">
-          <label class="f">fx (pixels)<input id="fx" type="number" step="0.01"></label>
-          <label class="f">fy (pixels)<input id="fy" type="number" step="0.01"></label>
-          <label class="f">cx (pixels)<input id="cx" type="number" step="0.1" value="49.5"></label>
-          <label class="f">cy (pixels)<input id="cy" type="number" step="0.1" value="49.5"></label>
-          <label class="f">Depth scale<input id="depthScale" type="number" step="0.001" value="1"></label>
-          <label class="f">Depth offset (mm)<input id="depthOffset" type="number" step="0.5" value="0"></label>
+          <label class="f">fx (Pixels)<input id="fx" type="number" step="0.01"></label>
+          <label class="f">fy (Pixels)<input id="fy" type="number" step="0.01"></label>
+          <label class="f">cx (Pixels)<input id="cx" type="number" step="0.1" value="49.5"></label>
+          <label class="f">cy (Pixels)<input id="cy" type="number" step="0.1" value="49.5"></label>
+          <label class="f">Depth Scale<input id="depthScale" type="number" step="0.001" value="1"></label>
+          <label class="f">Depth Offset (mm)<input id="depthOffset" type="number" step="0.5" value="0"></label>
         </div>
-        <label class="chk"><input type="checkbox" id="radial"> Sensor reports distance along each ray (not plane depth)</label>
+        <label class="chk"><input type="checkbox" id="radial"> Sensor Reports Distance Along Each Ray (Not Plane Depth)</label>
         <p class="hint">To calibrate depth: point the sensor squarely at a wall at a measured distance, then adjust the scale until the centre point matches.</p>
-        <div class="row"><button id="btnIntrReset">Reset to defaults</button></div>
+        <div class="row"><button id="btnIntrReset">Reset to Defaults</button></div>
       </div>
     </details>
 
@@ -222,14 +222,14 @@
       <div class="sec">
         <label class="f">Method
           <select id="mode">
-            <option value="fuse" selected>Move slowly around the object (tracked)</option>
-            <option value="still">Hold the sensor still (averages frames)</option>
+            <option value="fuse" selected>Move Slowly Around the Object (Tracked)</option>
+            <option value="still">Hold the Sensor Still (Averages Frames)</option>
           </select>
         </label>
         <div class="grid2">
-          <label class="f">Ignore nearer than (mm)<input id="near" type="number" value="150" step="10"></label>
-          <label class="f">Ignore further than (mm)<input id="far" type="number" value="700" step="10"></label>
-          <label class="f">Scan box size
+          <label class="f">Ignore Nearer Than (mm)<input id="near" type="number" value="150" step="10"></label>
+          <label class="f">Ignore Further Than (mm)<input id="far" type="number" value="700" step="10"></label>
+          <label class="f">Scan Box Size
             <select id="volSize">
               <option value="300">30 cm</option>
               <option value="500" selected>50 cm</option>
@@ -242,17 +242,17 @@
             <select id="volRes">
               <option value="96">Fast (96³)</option>
               <option value="128" selected>Normal (128³)</option>
-              <option value="160">Fine (160³, slower)</option>
+              <option value="160">Fine (160³, Slower)</option>
             </select>
           </label>
         </div>
         <div class="row">
-          <button id="btnStart" class="go">Start scan</button>
+          <button id="btnStart" class="go">Start Scan</button>
           <button id="btnPause">Pause</button>
           <button id="btnFinish">Finish</button>
           <button id="btnReset">Clear</button>
         </div>
-        <p class="hint">The scan box is centred on whatever is in view when you press Start. Set the far limit just past the object so the background is ignored. Move slowly (about a hand's width per second) and keep the object in view. If tracking is lost, go back to where it was last fine.</p>
+        <p class="hint">The scan box is centred on whatever is in view when you press Start. Set Ignore Further Than just past the object so the background is ignored. Move slowly (about a hand's width per second) and keep the object in view. If tracking is lost, go back to where it was last fine.</p>
       </div>
     </details>
 
@@ -261,17 +261,17 @@
       <div class="sec">
         <div id="resultStats">No scan yet.</div>
         <div class="grid2">
-          <label class="f">Smoothing passes<input id="smooth" type="number" min="0" max="15" value="3"></label>
-          <label class="f">Fill holes
+          <label class="f">Smoothing Passes<input id="smooth" type="number" min="0" max="15" value="3"></label>
+          <label class="f">Fill Holes
             <select id="fillHoles">
               <option value="none">None</option>
-              <option value="small" selected>Small holes</option>
-              <option value="all">All (watertight)</option>
+              <option value="small" selected>Small Holes</option>
+              <option value="all">All (Watertight)</option>
             </select>
           </label>
         </div>
-        <label class="chk"><input type="checkbox" id="removeSmall" checked> Remove small floating pieces</label>
-        <div class="row"><button id="btnRebuild">Rebuild mesh with these settings</button></div>
+        <label class="chk"><input type="checkbox" id="removeSmall" checked> Remove Small Floating Pieces</label>
+        <div class="row"><button id="btnRebuild">Rebuild Mesh with These Settings</button></div>
       </div>
     </details>
 
@@ -279,16 +279,16 @@
       <summary>4. Export</summary>
       <div class="sec">
         <div class="grid2">
-          <label class="f">File name<input id="fileName" type="text" value="scan"></label>
-          <label class="f">STEP / IFC triangle limit<input id="heavyTarget" type="number" value="10000" step="1000" min="500"></label>
-          <label class="f">Simplify every export to (0 = full detail)<input id="allTarget" type="number" value="0" step="5000" min="0"></label>
+          <label class="f">File Name<input id="fileName" type="text" value="scan"></label>
+          <label class="f">STEP / IFC Triangle Limit<input id="heavyTarget" type="number" value="10000" step="1000" min="500"></label>
+          <label class="f">Simplify Every Export to (0 = Full Detail)<input id="allTarget" type="number" value="0" step="5000" min="0"></label>
         </div>
-        <label class="chk"><input type="checkbox" id="place" checked> Centre the model and sit its base on Z = 0</label>
-        <label class="chk"><input type="checkbox" id="useShare"> Use the share sheet instead of downloading (Android)</label>
+        <label class="chk"><input type="checkbox" id="place" checked> Centre the Model and Sit Its Base on Z = 0</label>
+        <label class="chk"><input type="checkbox" id="useShare"> Use the Share Sheet Instead of Downloading (Android)</label>
         <div id="formats"></div>
         <p class="legend">Meshes are saved in millimetres with Z up. Point clouds are saved in metres.</p>
         <details>
-          <summary style="padding: 8px 0">Several formats in one ZIP</summary>
+          <summary style="padding: 8px 0">Export as ZIP</summary>
           <div id="zipFormats"></div>
           <div class="row" style="margin-top: 8px"><button id="btnZip">Download ZIP</button></div>
         </details>
@@ -296,10 +296,10 @@
     </details>
 
     <details>
-      <summary>Recording and log</summary>
+      <summary>Recording and Log</summary>
       <div class="sec">
-        <div class="row"><button id="btnRec">Record raw sensor data</button></div>
-        <p class="hint">Recordings can be replayed later from the Connect section, which is handy for testing settings without the sensor.</p>
+        <div class="row"><button id="btnRec">Record Raw Sensor Data</button></div>
+        <p class="hint">Recordings can be replayed later with 'Replay a Recording', which is handy for testing settings without the sensor.</p>
         <div id="log"></div>
       </div>
     </details>
@@ -309,7 +309,7 @@
     <div class="overlay"><canvas id="depthCanvas" width="100" height="100"></canvas></div>
     <div class="viewbtns">
       <label class="chk"><input type="checkbox" id="showPoints" checked> Points</label>
-      <button id="btnViewReset">Fit view</button>
+      <button id="btnViewReset">Fit View</button>
     </div>
     <div id="hud" class="hud">not connected</div>
   </div>
@@ -2711,24 +2711,24 @@ const Exporters = (() => {
   // ---------- registry ----------
 
   const FORMATS = [
-    { id: 'stl', label: 'STL (binary)', ext: 'stl', mime: 'model/stl', apps: ['Bambu', 'Fusion'], fn: (m) => stlBinary(m) },
+    { id: 'stl', label: 'STL (Binary)', ext: 'stl', mime: 'model/stl', apps: ['Bambu', 'Fusion'], fn: (m) => stlBinary(m) },
     { id: 'stla', label: 'STL (ASCII)', ext: 'stl', mime: 'model/stl', apps: ['Bambu', 'Fusion'], suffix: '-ascii', fn: (m, n) => stlAscii(m, n) },
     { id: '3mf', label: '3MF', ext: '3mf', mime: 'model/3mf', apps: ['Bambu', 'Fusion'], fn: (m, n) => threeMF(m, n) },
     { id: 'obj', label: 'OBJ', ext: 'obj', mime: 'model/obj', apps: ['Bambu', 'Fusion'], fn: (m, n) => obj(m, n) },
     { id: 'amf', label: 'AMF', ext: 'amf', mime: 'application/x-amf', apps: ['Bambu'], fn: (m, n) => amf(m, n) },
     { id: 'step', label: 'STEP (AP214)', ext: 'step', mime: 'model/step', apps: ['Bambu', 'Fusion', 'AutoCAD'], heavy: true, fn: (m, n) => step(m, n) },
     { id: 'fbx', label: 'FBX (ASCII 7.4)', ext: 'fbx', mime: 'application/octet-stream', apps: ['Fusion', 'AutoCAD'], fn: (m, n) => fbx(m, n) },
-    { id: 'dxf', label: 'DXF polyface mesh', ext: 'dxf', mime: 'image/vnd.dxf', apps: ['AutoCAD', 'Dalux'], fn: (m) => dxfPolyface(m) },
-    { id: 'dxf3d', label: 'DXF 3D faces', ext: 'dxf', mime: 'image/vnd.dxf', apps: ['AutoCAD', 'Dalux'], suffix: '-3dface', fn: (m) => dxf3dFace(m) },
+    { id: 'dxf', label: 'DXF Polyface Mesh', ext: 'dxf', mime: 'image/vnd.dxf', apps: ['AutoCAD', 'Dalux'], fn: (m) => dxfPolyface(m) },
+    { id: 'dxf3d', label: 'DXF 3D Faces', ext: 'dxf', mime: 'image/vnd.dxf', apps: ['AutoCAD', 'Dalux'], suffix: '-3dface', fn: (m) => dxf3dFace(m) },
     { id: '3ds', label: '3DS', ext: '3ds', mime: 'application/x-3ds', apps: ['AutoCAD'], fn: (m, n) => threeDS(m, n) },
     { id: 'ifc', label: 'IFC 2x3', ext: 'ifc', mime: 'application/x-step', apps: ['Dalux'], heavy: true, fn: (m, n) => ifc(m, n) },
-    { id: 'e57', label: 'E57 point cloud', ext: 'e57', mime: 'application/octet-stream', apps: ['Dalux', 'AutoCAD (via ReCap)'], fn: (m, n) => e57(m, n) },
-    { id: 'las', label: 'LAS point cloud', ext: 'las', mime: 'application/octet-stream', apps: ['Dalux', 'AutoCAD (via ReCap)'], fn: (m) => las(m) },
-    { id: 'plyp', label: 'PLY point cloud', ext: 'ply', mime: 'application/octet-stream', apps: ['Dalux'], suffix: '-points', fn: (m) => plyPoints(m) },
-    { id: 'pts', label: 'PTS point cloud', ext: 'pts', mime: 'text/plain', apps: ['Dalux', 'AutoCAD (via ReCap)'], fn: (m) => pts(m) },
-    { id: 'xyz', label: 'XYZ point cloud', ext: 'xyz', mime: 'text/plain', apps: ['Dalux', 'AutoCAD (via ReCap)'], fn: (m) => xyz(m) },
-    { id: 'ply', label: 'PLY mesh', ext: 'ply', mime: 'application/octet-stream', apps: ['other'], fn: (m) => plyMesh(m) },
-    { id: 'glb', label: 'glTF binary (GLB)', ext: 'glb', mime: 'model/gltf-binary', apps: ['other'], fn: (m, n) => glb(m, n) }
+    { id: 'e57', label: 'E57 Point Cloud', ext: 'e57', mime: 'application/octet-stream', apps: ['Dalux', 'AutoCAD (via ReCap)'], fn: (m, n) => e57(m, n) },
+    { id: 'las', label: 'LAS Point Cloud', ext: 'las', mime: 'application/octet-stream', apps: ['Dalux', 'AutoCAD (via ReCap)'], fn: (m) => las(m) },
+    { id: 'plyp', label: 'PLY Point Cloud', ext: 'ply', mime: 'application/octet-stream', apps: ['Dalux'], suffix: '-points', fn: (m) => plyPoints(m) },
+    { id: 'pts', label: 'PTS Point Cloud', ext: 'pts', mime: 'text/plain', apps: ['Dalux', 'AutoCAD (via ReCap)'], fn: (m) => pts(m) },
+    { id: 'xyz', label: 'XYZ Point Cloud', ext: 'xyz', mime: 'text/plain', apps: ['Dalux', 'AutoCAD (via ReCap)'], fn: (m) => xyz(m) },
+    { id: 'ply', label: 'PLY Mesh', ext: 'ply', mime: 'application/octet-stream', apps: ['general use'], fn: (m) => plyMesh(m) },
+    { id: 'glb', label: 'glTF Binary (GLB)', ext: 'glb', mime: 'model/gltf-binary', apps: ['general use'], fn: (m, n) => glb(m, n) }
   ];
 
   return {
@@ -3423,11 +3423,11 @@ async function connect(kind) {
   let src;
   try {
     if (kind === 'usb') {
-      if (!navigator.usb) throw new Error('This browser has no WebUSB. Use Chrome on Android, or the Serial button on a computer.');
+      if (!navigator.usb) throw new Error('This browser has no WebUSB. Use Chrome on Android, or Connect over Serial on a computer.');
       src = new FtdiSource();
       await src.open(settings().iface);
     } else if (kind === 'serial') {
-      if (!navigator.serial) throw new Error('This browser has no Web Serial. On Android use the USB button; on a computer use Chrome or Edge.');
+      if (!navigator.serial) throw new Error('This browser has no Web Serial. On Android use Connect over USB; on a computer use Chrome or Edge.');
       src = new SerialSource();
       await src.open($('showAllPorts').checked);
     } else if (kind === 'sim') {
@@ -3443,16 +3443,16 @@ async function connect(kind) {
     if (err && err.name === 'NotFoundError') { log('No device selected'); return; }
     let msg = err && err.message ? err.message : String(err);
     if (kind === 'usb' && /claim|access|busy|SecurityError/i.test(msg + (err && err.name))) {
-      msg += ' - on a computer the operating system driver owns the device, so use the Serial button instead.';
+      msg += ' - on a computer the operating system driver owns the device, so use Connect over Serial instead.';
     }
     log('Could not connect: ' + msg, 'err');
-    setStatus('Not connected', 'bad');
+    setStatus('Not Connected', 'bad');
     return;
   }
   state.source = src;
   state.frames = 0;
   state.lastFrameTime = performance.now();
-  setStatus({ usb: 'USB connected', serial: 'Serial connected', sim: 'Simulator', replay: 'Replaying ' + (src.name || '') }[kind], 'good');
+  setStatus({ usb: 'USB Connected', serial: 'Serial Connected', sim: 'Simulator', replay: 'Replaying ' + (src.name || '') }[kind], 'good');
   log({ usb: 'Connected over USB', serial: 'Connected over serial', sim: 'Simulator running: a mug, ball and box on a table, orbited by a virtual sensor', replay: 'Replaying recording' }[kind]);
   updateButtons();
   if (kind === 'usb' || kind === 'serial') {
@@ -3471,7 +3471,7 @@ async function disconnect(reason) {
     try { await src.close(); } catch (e) { /* ignore */ }
     log(reason || 'Disconnected');
   }
-  setStatus('Not connected', '');
+  setStatus('Not Connected', '');
   state.fps = 0;
   updateButtons();
   updateHud();
@@ -3619,7 +3619,7 @@ function updateResult() {
   $('resultStats').innerHTML = '<b>' + (fm.indices.length / 3).toLocaleString() + '</b> triangles, <b>' + (fm.positions.length / 3).toLocaleString() + '</b> vertices<br>' +
     'Size: <b>' + sx.toFixed(0) + ' × ' + sy.toFixed(0) + ' × ' + sz.toFixed(0) + ' mm</b> (X × Y × Z)<br>' +
     (fm.boundary === 0 && !fm.nonManifold ? 'Watertight: <b>yes</b> (ready to print or convert to a solid)'
-      : 'Watertight: <b>no</b> (' + (fm.boundary ? fm.boundary + ' open edges' : '') + (fm.boundary && fm.nonManifold ? ', ' : '') + (fm.nonManifold ? fm.nonManifold + ' over-shared edges' : '') + (fm.boundary ? '; set Fill holes to All for printing' : '') + ')');
+      : 'Watertight: <b>no</b> (' + (fm.boundary ? fm.boundary + ' open edges' : '') + (fm.boundary && fm.nonManifold ? ', ' : '') + (fm.nonManifold ? fm.nonManifold + ' over-shared edges' : '') + (fm.boundary ? '; set Fill Holes to All for printing' : '') + ')');
 }
 
 function updateButtons() {
@@ -3632,7 +3632,7 @@ function updateButtons() {
   $('btnRebuild').disabled = state.scanning || state.fused === 0;
   const has = !!state.finalMesh;
   document.querySelectorAll('.fmtbtn, #btnZip').forEach((b) => { b.disabled = !has; });
-  $('btnRec').textContent = state.recording ? 'Stop and save recording' : 'Record raw sensor data';
+  $('btnRec').textContent = state.recording ? 'Stop and Save Recording' : 'Record Raw Sensor Data';
 }
 
 // ---------------------------------------------------------------- export
@@ -3754,37 +3754,28 @@ function fmtSize(n) {
   return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 }
 
+function sortedFormats() {
+  // alphabetical, ignoring case; labels starting with a number come first
+  const key = (f) => (/^[0-9]/.test(f.label) ? '0' : '1') + f.label.toLowerCase();
+  return Exporters.FORMATS.slice().sort((p, q) => (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0));
+}
+
 function buildFormatList() {
-  const groups = [
-    { title: 'Bambu Studio (3D printing)', ids: ['3mf', 'stl', 'obj', 'amf', 'step'] },
-    { title: 'Autodesk Fusion', ids: ['stl', 'obj', '3mf', 'step', 'fbx'] },
-    { title: 'AutoCAD', ids: ['dxf', 'dxf3d', 'step', 'fbx', '3ds'] },
-    { title: 'AutoCAD point clouds (convert in ReCap first)', ids: ['e57', 'las', 'pts', 'xyz'] },
-    { title: 'Dalux', ids: ['ifc', 'dxf', 'e57', 'las', 'plyp', 'pts', 'xyz'] },
-    { title: 'Other', ids: ['stla', 'ply', 'glb'] }
-  ];
   const host = $('formats');
-  for (const g of groups) {
-    const h = document.createElement('div');
-    h.className = 'fmtgroup';
-    h.textContent = g.title;
-    host.appendChild(h);
-    const row = document.createElement('div');
-    row.className = 'fmtrow';
-    for (const id of g.ids) {
-      const f = Exporters.FORMATS.find((x) => x.id === id);
-      const b = document.createElement('button');
-      b.className = 'fmtbtn';
-      b.textContent = f.label;
-      b.title = 'Download .' + f.ext + (f.heavy ? ' (simplified to the CAD triangle limit)' : '');
-      b.disabled = true;
-      b.addEventListener('click', () => exportFormat(id));
-      row.appendChild(b);
-    }
-    host.appendChild(row);
+  const row = document.createElement('div');
+  row.className = 'fmtrow';
+  for (const f of sortedFormats()) {
+    const b = document.createElement('button');
+    b.className = 'fmtbtn';
+    b.textContent = f.label;
+    b.title = 'Download .' + f.ext + ' (' + f.apps.join(', ') + ')' + (f.heavy ? ', simplified to the STEP / IFC triangle limit' : '');
+    b.disabled = true;
+    b.addEventListener('click', () => exportFormat(f.id));
+    row.appendChild(b);
   }
+  host.appendChild(row);
   const zipHost = $('zipFormats');
-  for (const f of Exporters.FORMATS) {
+  for (const f of sortedFormats()) {
     const l = document.createElement('label');
     l.className = 'chk';
     const c = document.createElement('input');
@@ -3879,7 +3870,7 @@ updateButtons();
 updateResult();
 updateHud();
 pump();
-log('Ready. Plug in the A010 and press ' + (/Android/i.test(navigator.userAgent) ? 'Connect over USB' : 'Connect over serial') + ', or try the simulator.');
+log('Ready. Plug in the A010 and press ' + (/Android/i.test(navigator.userAgent) ? 'Connect over USB' : 'Connect over Serial') + ', or try the simulator.');
 // Offline support when hosted (GitHub Pages or any https host). Silently skipped elsewhere.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker not registered', err));

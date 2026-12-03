@@ -23,20 +23,20 @@ Once hosted, open the page in Chrome on Android and choose ⋮ >> Add to Home sc
 ## Connecting the A010
 
 - **Android (Chrome):** plug the A010 into the phone with a USB-C OTG cable or adapter, press 'Connect over USB' and pick the device. The A010 shows up as an FTDI-style USB device (0403:6010) [1], and Android doesn't give browsers a serial port for it, so the app includes its own small FTDI driver over WebUSB.
-- **Windows, macOS or Linux (Chrome or Edge):** press 'Connect over serial' and pick the A010's port. On a computer the operating system's driver owns the device, so the USB button won't work there.
-- **No sensor to hand?** Press 'Start simulator'. It renders a virtual mug, ball and box on a table with similar noise to the real sensor, so you can try the whole process, including exports.
+- **Windows, macOS or Linux (Chrome or Edge):** press 'Connect over Serial' and pick the A010's port. On a computer the operating system's driver owns the device, so 'Connect over USB' won't work there.
+- **No sensor to hand?** Press 'Start Simulator'. It renders a virtual mug, ball and box on a table with similar noise to the real sensor, so you can try the whole process, including exports.
 
 When connecting, the app sends the start-up AT commands (AT+DISP, AT+BINN, AT+UNIT and AT+FPS) [2]. It also sends a keep-alive ping every second, because the A010's USB stream has been reported to stall without one [1].
 
 ## Scanning
 
-1. Set 'Ignore further than' just past the object, so that the background is ignored.
-2. Point the sensor at the object and press 'Start scan'. The scan box is centred on whatever is in view at that moment.
+1. Set 'Ignore Further Than' just past the object, so that the background is ignored.
+2. Point the sensor at the object and press 'Start Scan'. The scan box is centred on whatever is in view at that moment.
 3. Move slowly around the object, about a hand's width per second, keeping it in view. The bar at the bottom of the view shows how well each frame matches the model so far.
 4. If it says 'TRACKING LOST', go back to where it was last working and it will pick up again.
-5. Press 'Finish' to build the final mesh, then adjust smoothing or hole filling and press 'Rebuild' if needed. Set 'Fill holes' to 'All' if the model needs to be watertight for printing or for converting to a solid.
+5. Press 'Finish' to build the final mesh, then adjust 'Smoothing Passes' or 'Fill Holes' and press 'Rebuild Mesh with These Settings' if needed. Set 'Fill Holes' to 'All (Watertight)' if the model needs to be watertight for printing or for converting to a solid.
 
-The default depth step is 2mm (AT+UNIT=2), which gives finer depth than the sensor's automatic mode but limits the range to about 0.5 m [2]. For bigger things, choose a larger step in 'Sensor settings'.
+The default depth step is 2mm (AT+UNIT=2), which gives finer depth than the sensor's automatic mode but limits the range to about 0.5 m [2]. For bigger things, choose a larger 'Depth Step' in 'Sensor Settings'.
 
 ## Exporting
 
@@ -53,11 +53,11 @@ Meshes are saved in millimetres with Z up, and point clouds are saved in metres.
 
 STEP and IFC files describe every triangle as a separate face, so they get very large very quickly. This is why they are simplified to 10,000 triangles by default (adjustable). The simplifier keeps the mesh manifold, so a watertight scan exported as STEP opens as a proper solid.
 
-On Android, ticking 'Use the share sheet' sends the file straight to Drive, email, etc. instead of saving it to Downloads.
+On Android, ticking 'Use the Share Sheet Instead of Downloading' sends the file straight to Drive, email, etc. instead of saving it to Downloads.
 
 ## Calibration
 
-Sipeed don't publish lens values for the A010, so the defaults are worked out from its 70° × 60° field of view [3]. If measurements come out slightly off, point the sensor squarely at a wall at a known distance and adjust 'Depth scale' in the 'Calibration' section until it matches.
+Sipeed don't publish lens values for the A010, so the defaults are worked out from its 70° × 60° field of view [3]. If measurements come out slightly off, point the sensor squarely at a wall at a known distance and adjust 'Depth Scale' in the 'Calibration' section until it matches.
 
 ## Limitations
 

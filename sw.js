@@ -1,5 +1,5 @@
 // A010 Scanner service worker: network first, cached copy when offline.
-const CACHE = 'a010-scanner-20261203042434';
+const CACHE = 'a010-scanner-20261203045212';
 const SHELL = [
   './',
   './index.html',
