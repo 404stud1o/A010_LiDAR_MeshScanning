@@ -1,4 +1,4 @@
-# A010 Scanner
+# A010 LiDAR Mesh Scanner
 
 A browser app that turns a Sipeed MaixSense A010 ToF depth camera into a handheld 3D scanner, by Henry Li.
 

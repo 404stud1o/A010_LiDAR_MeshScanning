@@ -1,7 +1,7 @@
 {
-  "name": "A010 Scanner",
-  "short_name": "A010 Scan",
-  "description": "Scan objects into 3D meshes with a Sipeed MaixSense A010 depth camera.",
+  "name": "A010 LiDAR Mesh Scanner",
+  "short_name": "A010 Scanner",
+  "description": "Turn a Sipeed MaixSense A010 depth camera into a handheld 3D scanner, with exports for Bambu Studio, Autodesk Fusion, AutoCAD and Dalux.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

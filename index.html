@@ -6,7 +6,11 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1F26" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-<title>A010 Scanner</title>
+<title>A010 LiDAR Mesh Scanner | 404 Studio</title>
+<meta name="description" content="Turn a Sipeed MaixSense A010 depth camera into a handheld 3D scanner in the browser, with exports for Bambu Studio, Autodesk Fusion, AutoCAD and Dalux.">
+<meta property="og:title" content="A010 LiDAR Mesh Scanner | 404 Studio">
+<meta property="og:description" content="Turn a Sipeed MaixSense A010 depth camera into a handheld 3D scanner in the browser, with exports for Bambu Studio, Autodesk Fusion, AutoCAD and Dalux.">
+<meta property="og:type" content="website">
 <style>
   :root {
     --bg: #14171C;
@@ -128,8 +132,8 @@
 </head>
 <body>
 <header>
-  <h1>A010 Scanner</h1>
-  <span class="sub">MaixSense A010 Depth Camera → 3D Mesh</span>
+  <h1>A010 LiDAR Mesh Scanner</h1>
+  <span class="sub">Sipeed MaixSense A010 Depth Camera → 3D Mesh</span>
   <span id="connStatus" class="pill">Not connected</span>
 </header>
 <main>
@@ -1724,7 +1728,7 @@ if (typeof module !== 'undefined') module.exports = A010;
 
 const Exporters = (() => {
   const enc = new TextEncoder();
-  const APP = 'A010 Scanner';
+  const APP = 'A010 LiDAR Mesh Scanner';
 
   // ---------- helpers ----------
 
@@ -3737,7 +3741,7 @@ async function exportZip() {
 
 function readmeText(s) {
   return [
-    'A010 Scanner export',
+    'A010 LiDAR Mesh Scanner export',
     '',
     'Mesh files are in millimetres with Z up. Point clouds (E57, LAS, PTS, XYZ, PLY points) are in metres.',
     s.place ? 'The model has been centred on X/Y with its base at Z = 0.' : 'Coordinates are relative to the sensor position at the start of the scan.',
@@ -3782,7 +3786,7 @@ function buildFormatList() {
     c.type = 'checkbox';
     c.className = 'fmtcheck';
     c.value = f.id;
-    c.checked = f.id !== 'stla';
+    c.checked = false;
     l.appendChild(c);
     l.appendChild(document.createTextNode(' ' + f.label));
     zipHost.appendChild(l);
