@@ -3987,7 +3987,7 @@ updateButtons();
 updateResult();
 updateHud();
 pump();
-log('Ready. Plug in the A010 and press ' + (/Android/i.test(navigator.userAgent) ? 'Connect over USB' : 'Connect over Serial') + ', or try the simulator.');
+log('Ready. Plug in scanner and press Connect or start simulator.');
 // Offline support when hosted (GitHub Pages or any https host). Silently skipped elsewhere.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker not registered', err));
