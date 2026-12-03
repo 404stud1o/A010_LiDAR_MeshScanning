@@ -99,6 +99,11 @@
   button:disabled { opacity: 0.42; cursor: default; }
   button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 650; }
   button.go { background: #2B6CB0; border-color: #2B6CB0; color: #FFFFFF; font-weight: 600; }
+  #btnUsb, #btnSerial { font-weight: 700; color: #16200A; }
+  #btnUsb { background: #9CD435; border-color: #9CD435; }
+  #btnUsb:hover:not(:disabled) { background: #8CC22A; border-color: #7FB320; }
+  #btnSerial { background: #FF9F3C; border-color: #FF9F3C; color: #2A1500; }
+  #btnSerial:hover:not(:disabled) { background: #F08C22; border-color: #E07E14; }
   .hint { color: var(--muted); font-size: 12px; margin: 0; }
   .warnbox { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
   .fmtgroup { font-size: 12px; color: var(--muted); margin-top: 4px; }
@@ -3919,8 +3924,6 @@ $('fx').value = DEFAULT_INTR.fx.toFixed(2); $('fy').value = DEFAULT_INTR.fy.toFi
   if (!window.isSecureContext) hints.push('This page must be opened over https:// (or localhost) for USB access.');
   $('envHint').textContent = hints.join(' ');
   $('envHint').hidden = !hints.length;
-  const isAndroid = /Android/i.test(navigator.userAgent);
-  $(isAndroid ? 'btnUsb' : 'btnSerial').classList.add('primary');
 }
 
 // ---------------------------------------------------------------- resizable side panel (desktop)
