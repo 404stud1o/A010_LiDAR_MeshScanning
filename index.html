@@ -73,8 +73,13 @@
   .pill { margin-left: auto; padding: 3px 10px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: 12px; white-space: nowrap; }
   .pill.good { background: var(--good-bg); color: var(--good); }
   .pill.bad { background: var(--bad-bg); color: var(--bad); }
-  main { display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
-  aside { overflow-y: auto; border-right: 1px solid var(--line); background: var(--panel); padding: 8px 0 24px; }
+  main { display: grid; grid-template-columns: var(--panel-w, 360px) 8px 1fr; min-height: 0; }
+  aside { overflow-y: auto; background: var(--panel); padding: 8px 0 24px; }
+  .resizer { cursor: col-resize; background: var(--panel); border-left: 1px solid var(--line); border-right: 1px solid var(--line); touch-action: none; position: relative; }
+  .resizer::after { content: ""; position: absolute; left: 2px; top: 50%; width: 2px; height: 36px; margin-top: -18px; border-radius: 2px; background: var(--line); }
+  .resizer:hover, .resizer.dragging, .resizer:focus-visible { background: var(--panel2); outline: none; }
+  .resizer:hover::after, .resizer.dragging::after, .resizer:focus-visible::after { background: var(--accent); }
+  body.resizing { cursor: col-resize; user-select: none; }
   .viewwrap { position: relative; min-height: 0; }
   canvas#view { display: block; width: 100%; height: 100%; touch-action: none; }
   details { border-bottom: 1px solid var(--line); }
@@ -117,6 +122,7 @@
   @media (max-width: 820px) {
     body { grid-template-rows: auto auto 1fr; }
     main { grid-template-columns: 1fr; grid-template-rows: 52vh auto; }
+    .resizer { display: none; }
     aside { border-right: 0; border-top: 1px solid var(--line); order: 2; overflow: visible; }
     .viewwrap { order: 1; height: 52vh; }
     #depthCanvas { width: 96px; height: 96px; }
@@ -134,7 +140,7 @@
 <header>
   <h1>A010 LiDAR Mesh Scanner</h1>
   <span class="sub">Sipeed MaixSense A010 Depth Camera → 3D Mesh</span>
-  <span id="connStatus" class="pill">Not connected</span>
+  <span id="connStatus" class="pill">Not Connected</span>
 </header>
 <main>
   <aside>
@@ -308,6 +314,7 @@
       </div>
     </details>
   </aside>
+  <div id="resizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="Resize Side Panel" tabindex="0" title="Drag to resize (double-click to reset)"></div>
   <div class="viewwrap">
     <canvas id="view"></canvas>
     <div class="overlay"><canvas id="depthCanvas" width="100" height="100"></canvas></div>
@@ -3834,7 +3841,57 @@ function bind() {
   $('btnZip').addEventListener('click', exportZip);
   $('btnRec').addEventListener('click', toggleRecording);
   $('btnIntrReset').addEventListener('click', () => {
-    $('fx').value = DEFAULT_INTR.fx.toFixed(2); $('fy').value = DEFAULT_INTR.fy.toFixed(2);
+    // ---------------------------------------------------------------- resizable side panel (desktop)
+
+function setupResizer() {
+  const bar = $('resizer');
+  const root = document.documentElement;
+  const DEFAULT_W = 360, MIN_W = 280;
+  const maxW = () => Math.max(MIN_W, Math.round(window.innerWidth * 0.6));
+  const apply = (w, save) => {
+    const v = Math.round(Math.max(MIN_W, Math.min(maxW(), w)));
+    root.style.setProperty('--panel-w', v + 'px');
+    bar.setAttribute('aria-valuenow', String(v));
+    if (save) { try { localStorage.setItem('a010.panelWidth', String(v)); } catch (e) { /* storage unavailable */ } }
+    return v;
+  };
+  let saved = NaN;
+  try { saved = parseFloat(localStorage.getItem('a010.panelWidth')); } catch (e) { /* storage unavailable */ }
+  apply(Number.isFinite(saved) ? saved : DEFAULT_W, false);
+  bar.setAttribute('aria-valuemin', String(MIN_W));
+  let startX = 0, startW = 0;
+  bar.addEventListener('pointerdown', (e) => {
+    startX = e.clientX;
+    startW = $('formats').closest('aside').getBoundingClientRect().width;
+    bar.setPointerCapture(e.pointerId);
+    bar.classList.add('dragging');
+    document.body.classList.add('resizing');
+  });
+  bar.addEventListener('pointermove', (e) => {
+    if (!bar.hasPointerCapture(e.pointerId)) return;
+    apply(startW + e.clientX - startX, false);
+  });
+  const end = (e) => {
+    if (!bar.hasPointerCapture(e.pointerId)) return;
+    bar.releasePointerCapture(e.pointerId);
+    bar.classList.remove('dragging');
+    document.body.classList.remove('resizing');
+    apply(parseFloat(getComputedStyle(root).getPropertyValue('--panel-w')), true);
+  };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+  bar.addEventListener('dblclick', () => apply(DEFAULT_W, true));
+  bar.addEventListener('keydown', (e) => {
+    const cur = parseFloat(getComputedStyle(root).getPropertyValue('--panel-w')) || DEFAULT_W;
+    if (e.key === 'ArrowLeft') { apply(cur - 20, true); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { apply(cur + 20, true); e.preventDefault(); }
+  });
+  // keep the panel within limits if the window gets smaller
+  window.addEventListener('resize', () => apply(parseFloat(getComputedStyle(root).getPropertyValue('--panel-w')) || DEFAULT_W, false));
+}
+
+setupResizer();
+$('fx').value = DEFAULT_INTR.fx.toFixed(2); $('fy').value = DEFAULT_INTR.fy.toFixed(2);
     $('cx').value = DEFAULT_INTR.cx; $('cy').value = DEFAULT_INTR.cy;
     $('depthScale').value = 1; $('depthOffset').value = 0; $('radial').checked = false;
   });
@@ -3866,6 +3923,56 @@ function bind() {
   $(isAndroid ? 'btnUsb' : 'btnSerial').classList.add('primary');
 }
 
+// ---------------------------------------------------------------- resizable side panel (desktop)
+
+function setupResizer() {
+  const bar = $('resizer');
+  const root = document.documentElement;
+  const DEFAULT_W = 360, MIN_W = 280;
+  const maxW = () => Math.max(MIN_W, Math.round(window.innerWidth * 0.6));
+  const apply = (w, save) => {
+    const v = Math.round(Math.max(MIN_W, Math.min(maxW(), w)));
+    root.style.setProperty('--panel-w', v + 'px');
+    bar.setAttribute('aria-valuenow', String(v));
+    if (save) { try { localStorage.setItem('a010.panelWidth', String(v)); } catch (e) { /* storage unavailable */ } }
+    return v;
+  };
+  let saved = NaN;
+  try { saved = parseFloat(localStorage.getItem('a010.panelWidth')); } catch (e) { /* storage unavailable */ }
+  apply(Number.isFinite(saved) ? saved : DEFAULT_W, false);
+  bar.setAttribute('aria-valuemin', String(MIN_W));
+  let startX = 0, startW = 0;
+  bar.addEventListener('pointerdown', (e) => {
+    startX = e.clientX;
+    startW = $('formats').closest('aside').getBoundingClientRect().width;
+    bar.setPointerCapture(e.pointerId);
+    bar.classList.add('dragging');
+    document.body.classList.add('resizing');
+  });
+  bar.addEventListener('pointermove', (e) => {
+    if (!bar.hasPointerCapture(e.pointerId)) return;
+    apply(startW + e.clientX - startX, false);
+  });
+  const end = (e) => {
+    if (!bar.hasPointerCapture(e.pointerId)) return;
+    bar.releasePointerCapture(e.pointerId);
+    bar.classList.remove('dragging');
+    document.body.classList.remove('resizing');
+    apply(parseFloat(getComputedStyle(root).getPropertyValue('--panel-w')), true);
+  };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+  bar.addEventListener('dblclick', () => apply(DEFAULT_W, true));
+  bar.addEventListener('keydown', (e) => {
+    const cur = parseFloat(getComputedStyle(root).getPropertyValue('--panel-w')) || DEFAULT_W;
+    if (e.key === 'ArrowLeft') { apply(cur - 20, true); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { apply(cur + 20, true); e.preventDefault(); }
+  });
+  // keep the panel within limits if the window gets smaller
+  window.addEventListener('resize', () => apply(parseFloat(getComputedStyle(root).getPropertyValue('--panel-w')) || DEFAULT_W, false));
+}
+
+setupResizer();
 $('fx').value = DEFAULT_INTR.fx.toFixed(2);
 $('fy').value = DEFAULT_INTR.fy.toFixed(2);
 buildFormatList();
