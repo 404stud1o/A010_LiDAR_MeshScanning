@@ -328,7 +328,7 @@
       <div class="sec">
         <div class="row"><button id="btnRec">Record Raw Sensor Data</button></div>
         <p class="hint">Recordings can be replayed later with 'Replay a Recording', which is handy for testing settings without the sensor.</p>
-        <div class="row"><button id="btnClearLog">Clear Log History</button></div>
+        <div class="row"><button id="btnExportLog">Export Log</button><button id="btnClearLog">Clear Log History</button></div>
         <div id="log"></div>
       </div>
     </details>
@@ -3861,6 +3861,14 @@ function bind() {
   $('btnRebuild').addEventListener('click', requestFinal);
   $('btnZip').addEventListener('click', exportZip);
   $('btnRec').addEventListener('click', toggleRecording);
+  $('btnExportLog').addEventListener('click', () => {
+    // oldest first, as a plain text file
+    const lines = Array.from($('log').children).map((l) => l.textContent).reverse();
+    if (!lines.length) { log('The log is empty', 'warn'); return; }
+    const head = ['A010 LiDAR Mesh Scanner log', 'Exported ' + new Date().toString(), 'Browser: ' + navigator.userAgent, ''];
+    const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
+    deliver({ name: 'a010-log-' + stamp + '.txt', data: enc.encode(head.concat(lines).join('\r\n') + '\r\n'), mime: 'text/plain' });
+  });
   $('btnClearLog').addEventListener('click', () => { $('log').replaceChildren(); log('Log cleared'); });
   $('btnIntrReset').addEventListener('click', () => {
     $('fx').value = DEFAULT_INTR.fx.toFixed(2); $('fy').value = DEFAULT_INTR.fy.toFixed(2);
