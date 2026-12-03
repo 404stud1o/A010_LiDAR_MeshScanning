@@ -84,6 +84,7 @@
   .viewwrap { position: relative; min-height: 0; }
   canvas#view { display: block; width: 100%; height: 100%; touch-action: none; }
   details { border-bottom: 1px solid var(--line); }
+  details details { border-bottom: 0; }
   /* fade (and ease the height of) section contents on expand / collapse */
   :root { interpolate-size: allow-keywords; }
   details::details-content { opacity: 0; block-size: 0; overflow-y: clip; transition: opacity 0.25s ease, block-size 0.25s ease, content-visibility 0.25s allow-discrete; }
@@ -92,7 +93,7 @@
   summary { cursor: pointer; padding: 12px 16px; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
   summary::-webkit-details-marker { display: none; }
   summary::before { content: "▸"; color: var(--muted); transition: transform 0.15s; }
-  details[open] summary::before { transform: rotate(90deg); }
+  details[open] > summary::before { transform: rotate(90deg); }
   .sec { padding: 0 16px 14px; display: grid; gap: 10px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
