@@ -104,8 +104,8 @@
   #btnUsb:hover:not(:disabled) { background: #8CC22A; border-color: #7FB320; }
   #btnSerial { background: #FF9F3C; border-color: #FF9F3C; color: #2A1500; }
   #btnSerial:hover:not(:disabled) { background: #F08C22; border-color: #E07E14; }
-  #btnDisconnect { font-weight: 700; background: #D32F2F; border-color: #D32F2F; color: #FFFFFF; }
-  #btnDisconnect:hover:not(:disabled) { background: #B71C1C; border-color: #B71C1C; }
+  #btnDisconnect { font-weight: 700; background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+  #btnDisconnect:hover:not(:disabled) { border-color: var(--bad); filter: brightness(1.08); }
   .hint { color: var(--muted); font-size: 12px; margin: 0; }
   .warnbox { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
   .fmtgroup { font-size: 12px; color: var(--muted); margin-top: 4px; }
@@ -122,6 +122,9 @@
   #depthCanvas { width: 150px; height: 150px; image-rendering: pixelated; border-radius: 8px; border: 1px solid var(--line); background: var(--preview-empty); }
   .hud { position: absolute; left: 12px; bottom: 12px; right: 12px; background: var(--hud-bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; pointer-events: none; width: fit-content; max-width: calc(100% - 24px); }
   .hud.bad { color: var(--bad); border-color: var(--bad); }
+  .hud { display: flex; align-items: center; gap: 8px; }
+  .hud .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--bad); }
+  .hud .dot.on { background: var(--good); }
   .viewbtns { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
   .viewbtns button, .viewbtns label { background: var(--overlay); }
   .viewbtns label { border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; min-height: 40px; }
@@ -329,7 +332,7 @@
       <label class="chk"><input type="checkbox" id="showPoints" checked> Points</label>
       <button id="btnViewReset">Fit View</button>
     </div>
-    <div id="hud" class="hud">not connected</div>
+    <div id="hud" class="hud"><span class="dot"></span><span id="hudText">Not Connected</span></div>
   </div>
 </main>
 <script type="text/plain" id="worker-src">
@@ -3015,7 +3018,7 @@ function onFrame(f) {
   state.lastDepth = z;
   drawPreview(z, s);
   if (!state.scanning || $('showPoints').checked) updatePoints(z, s);
-  state.sensorInfo = 'sensor ' + f.sensorTemp + ' °C';
+  state.sensorInfo = 'Sensor ' + f.sensorTemp + ' °C';
   if (state.scanning && !state.paused) {
     state.pendingFrame = { depth: new Float32Array(z), id: f.id };
     pump();
@@ -3045,20 +3048,22 @@ function onTracked(m) {
 
 function updateHud() {
   const parts = [];
-  parts.push(state.source ? state.fps.toFixed(1) + ' fps' : 'not connected');
+  parts.push(state.source ? state.fps.toFixed(1) + ' FPS' : 'Not Connected');
   if (state.sensorInfo && state.source && state.source.kind !== 'sim') parts.push(state.sensorInfo);
   if (state.scanning) {
-    parts.push(state.fused + ' frames fused');
+    parts.push(state.fused + ' Frames Fused');
     if (state.tracking === 'ok' && state.trackInfo && state.trackInfo.validCount) {
-      parts.push('tracking ' + Math.round(100 * state.trackInfo.inliers / state.trackInfo.validCount) + '% match');
+      parts.push('Tracking ' + Math.round(100 * state.trackInfo.inliers / state.trackInfo.validCount) + '% Match');
     } else if (state.tracking === 'lost') {
-      parts.push('TRACKING LOST - move back slowly');
+      parts.push('Tracking Lost – Move Back Slowly');
     } else if (state.tracking === 'waiting') {
-      parts.push('waiting for depth between the near and far limits');
+      parts.push('Waiting for Depth Between the Near and Far Limits');
     }
   }
-  $('hud').textContent = parts.join('  ·  ');
-  $('hud').className = 'hud' + (state.scanning && state.tracking === 'lost' ? ' bad' : '');
+  const lost = state.scanning && state.tracking === 'lost';
+  $('hudText').textContent = parts.join('  ·  ');
+  $('hud').className = 'hud' + (lost ? ' bad' : '');
+  $('hud').querySelector('.dot').className = 'dot' + (state.source && !lost ? ' on' : '');
 }
 
 // ---------------------------------------------------------------- preview
